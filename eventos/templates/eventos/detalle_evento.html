@@ -28,6 +28,7 @@
         <div class="card">
             <div class="card-body">
                 <h5 class="card-title">Acciones</h5>
+                <a href="{% url 'eventos:crear_inscripcion' %}?evento={{ evento.pk }}" class="btn btn-success w-100 mb-2">Inscribir participante</a>
                 <a href="{% url 'eventos:editar_evento' evento.pk %}" class="btn btn-warning w-100 mb-2">Editar</a>
                 <a href="{% url 'eventos:eliminar_evento' evento.pk %}" class="btn btn-danger w-100 mb-2">Eliminar</a>
                 <a href="{% url 'eventos:lista_eventos' %}" class="btn btn-secondary w-100">Volver a Lista</a>
