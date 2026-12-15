@@ -1,7 +1,7 @@
 from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
-from .models import Deporte, Evento, Participante, Equipo, Sede, Categoria, Arbitro
+from .models import Deporte, Evento, Participante, Equipo, Sede, Categoria, Arbitro, EventoParticipante
 
 
 class DeporteForm(forms.ModelForm):
@@ -256,3 +256,41 @@ class ArbitroForm(forms.ModelForm):
             'licencia': 'Licencia',
             'telefono': 'Teléfono'
         }
+
+
+class InscripcionForm(forms.ModelForm):
+    """Formulario para inscribir un participante en un evento"""
+
+    class Meta:
+        model = EventoParticipante
+        fields = ['evento', 'participante', 'equipo', 'categoria', 'numero_inscripcion']
+        widgets = {
+            'evento': forms.Select(attrs={'class': 'form-control'}),
+            'participante': forms.Select(attrs={'class': 'form-control'}),
+            'equipo': forms.Select(attrs={'class': 'form-control'}),
+            'categoria': forms.Select(attrs={'class': 'form-control'}),
+            'numero_inscripcion': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Opcional: se genera automáticamente'
+            }),
+        }
+        labels = {
+            'evento': 'Evento',
+            'participante': 'Participante',
+            'equipo': 'Equipo / Club',
+            'categoria': 'Categoría',
+            'numero_inscripcion': 'Número de Inscripción',
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['equipo'].empty_label = '— Sin equipo —'
+        self.fields['categoria'].empty_label = '— Sin categoría —'
+        self.fields['equipo'].required = False
+        self.fields['categoria'].required = False
+        self.fields['evento'].queryset = Evento.objects.order_by('-fecha')
+        self.fields['categoria'].queryset = Categoria.objects.select_related('evento')
+
+    def validate_unique(self):
+        # La unicidad evento+participante la valida el servicio con un mensaje de negocio
+        pass

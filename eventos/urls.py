@@ -55,5 +55,10 @@ urlpatterns = [
     path('arbitros/<int:pk>/', views.ArbitroDetailView.as_view(), name='detalle_arbitro'),
     path('arbitros/<int:pk>/editar/', views.ArbitroUpdateView.as_view(), name='editar_arbitro'),
     path('arbitros/<int:pk>/eliminar/', views.ArbitroDeleteView.as_view(), name='eliminar_arbitro'),
+
+    # Inscripciones
+    path('inscripciones/', views.InscripcionListView.as_view(), name='lista_inscripciones'),
+    path('inscripciones/crear/', views.InscripcionCreateView.as_view(), name='crear_inscripcion'),
+    path('inscripciones/<int:pk>/eliminar/', views.InscripcionDeleteView.as_view(), name='eliminar_inscripcion'),
 ]
 

@@ -3,8 +3,8 @@ from django.views.generic import ListView, CreateView, DetailView, UpdateView, D
 from django.contrib import messages
 from django.urls import reverse_lazy
 from django.core.exceptions import ValidationError
-from .models import Deporte, Evento, Participante, Equipo, Sede, Categoria, Arbitro
-from .forms import DeporteForm, EventoForm, ParticipanteForm, EquipoForm, SedeForm, CategoriaForm, ArbitroForm
+from .models import Deporte, Evento, Participante, Equipo, Sede, Categoria, Arbitro, EventoParticipante
+from .forms import DeporteForm, EventoForm, ParticipanteForm, EquipoForm, SedeForm, CategoriaForm, ArbitroForm, InscripcionForm
 from .services import DeporteService, EventoService, ParticipanteService, EquipoService, SedeService, CategoriaService, ArbitroService
 
 
@@ -656,6 +656,64 @@ class ArbitroDeleteView(DeleteView):
         try:
             ArbitroService.eliminar(self.kwargs.get('pk'))
             messages.success(self.request, 'Árbitro eliminado exitosamente.')
+        except ValidationError as e:
+            messages.error(self.request, str(e))
+        return redirect(self.success_url)
+
+
+# ==================== VISTAS PARA INSCRIPCIONES ====================
+
+class InscripcionListView(ListView):
+    """Vista para listar todas las inscripciones"""
+    model = EventoParticipante
+    template_name = 'eventos/lista_inscripciones.html'
+    context_object_name = 'inscripciones'
+
+    def get_queryset(self):
+        return EventoService.obtener_inscripciones()
+
+
+class InscripcionCreateView(CreateView):
+    """Vista para inscribir un participante en un evento"""
+    model = EventoParticipante
+    form_class = InscripcionForm
+    template_name = 'eventos/crear_inscripcion.html'
+    success_url = reverse_lazy('eventos:lista_inscripciones')
+
+    def get_initial(self):
+        # Permite llegar desde el detalle del evento con ?evento=<id>
+        initial = super().get_initial()
+        if self.request.GET.get('evento'):
+            initial['evento'] = self.request.GET['evento']
+        return initial
+
+    def form_valid(self, form):
+        data = form.cleaned_data
+        try:
+            EventoService.inscribir_participante(
+                data['evento'].id,
+                data['participante'].id,
+                numero_inscripcion=data.get('numero_inscripcion'),
+                equipo_id=data['equipo'].id if data.get('equipo') else None,
+                categoria_id=data['categoria'].id if data.get('categoria') else None,
+            )
+            messages.success(self.request, 'Inscripción registrada exitosamente.')
+            return redirect(self.success_url)
+        except ValidationError as e:
+            messages.error(self.request, str(e))
+            return self.form_invalid(form)
+
+
+class InscripcionDeleteView(DeleteView):
+    """Vista para cancelar una inscripción"""
+    model = EventoParticipante
+    template_name = 'eventos/eliminar_inscripcion.html'
+    success_url = reverse_lazy('eventos:lista_inscripciones')
+
+    def form_valid(self, form):
+        try:
+            EventoService.cancelar_inscripcion(self.kwargs.get('pk'))
+            messages.success(self.request, 'Inscripción cancelada exitosamente.')
         except ValidationError as e:
             messages.error(self.request, str(e))
         return redirect(self.success_url)
