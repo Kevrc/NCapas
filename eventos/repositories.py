@@ -1,6 +1,6 @@
 from typing import List, Optional
 from django.db.models import QuerySet
-from .models import Deporte, Evento, Participante, EventoParticipante, Equipo, Sede
+from .models import Deporte, Evento, Participante, EventoParticipante, Equipo, Sede, Categoria
 
 
 # Marca "no modificar este campo" en las actualizaciones parciales
@@ -311,4 +311,45 @@ class SedeRepository:
     def delete(sede_id: int) -> bool:
         """Eliminar por ID"""
         eliminados, _ = Sede.objects.filter(pk=sede_id).delete()
+        return eliminados > 0
+
+
+class CategoriaRepository:
+    """Repositorio para operaciones de acceso a datos de Categoria"""
+
+    @staticmethod
+    def get_all() -> QuerySet[Categoria]:
+        """Obtener todos"""
+        return Categoria.objects.select_related('evento').all()
+
+    @staticmethod
+    def get_by_id(categoria_id: int) -> Optional[Categoria]:
+        """Obtener por ID"""
+        try:
+            return Categoria.objects.select_related('evento').get(pk=categoria_id)
+        except Categoria.DoesNotExist:
+            return None
+
+    @staticmethod
+    def exists(excluir_id: Optional[int] = None, **filtros) -> bool:
+        """Indica si ya existe un registro con esos valores"""
+        return Categoria.objects.filter(**filtros).exclude(pk=excluir_id).exists()
+
+    @staticmethod
+    def create(**datos) -> Categoria:
+        """Crear un registro"""
+        return Categoria.objects.create(**datos)
+
+    @staticmethod
+    def update(instancia: Categoria, **datos) -> Categoria:
+        """Actualizar un registro"""
+        for campo, valor in datos.items():
+            setattr(instancia, campo, valor)
+        instancia.save()
+        return instancia
+
+    @staticmethod
+    def delete(categoria_id: int) -> bool:
+        """Eliminar por ID"""
+        eliminados, _ = Categoria.objects.filter(pk=categoria_id).delete()
         return eliminados > 0

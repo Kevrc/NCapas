@@ -2,7 +2,7 @@ from typing import Optional, List
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from .models import Deporte, Evento, Participante
-from .repositories import SIN_CAMBIO, SedeRepository, DeporteRepository, EventoRepository, ParticipanteRepository, EquipoRepository, SedeRepository
+from .repositories import SIN_CAMBIO, SedeRepository, DeporteRepository, EventoRepository, ParticipanteRepository, EquipoRepository, SedeRepository, CategoriaRepository
 
 
 class DeporteService:
@@ -451,3 +451,51 @@ class SedeService:
         if Evento.objects.filter(sede_id=sede_id).exists():
             raise ValidationError("No se puede eliminar la sede porque tiene eventos asignados")
         return SedeRepository.delete(sede_id)
+
+
+class CategoriaService:
+    """Servicio con lógica de negocio para Categoria"""
+
+    @staticmethod
+    def obtener_todos():
+        return CategoriaRepository.get_all()
+
+    @staticmethod
+    def obtener_por_id(categoria_id: int):
+        return CategoriaRepository.get_by_id(categoria_id)
+
+    @staticmethod
+    def _validar(datos: dict, excluir_id: Optional[int] = None) -> dict:
+        """Normaliza y valida las reglas de negocio; devuelve los datos limpios"""
+        datos = dict(datos)
+        if not EventoRepository.get_by_id(datos.get('evento_id')):
+            raise ValidationError(f"No se encontró evento con ID {datos.get('evento_id')}")
+        datos['nombre'] = (datos.get('nombre') or '').strip()
+        if not datos['nombre']:
+            raise ValidationError("Nombre es obligatoria")
+        datos['descripcion'] = (datos.get('descripcion') or '').strip() or None
+        if datos.get('cupo_maximo') is not None and datos['cupo_maximo'] <= 0:
+            raise ValidationError("Cupo máximo debe ser mayor que cero")
+        if CategoriaRepository.exists(excluir_id, evento_id=datos['evento_id'], nombre=datos['nombre']):
+            raise ValidationError("Ya existe una categoría con esos datos (evento, nombre)")
+        return datos
+
+    @staticmethod
+    def crear(**datos):
+        """Crear con validaciones de negocio"""
+        return CategoriaRepository.create(**CategoriaService._validar(datos))
+
+    @staticmethod
+    def actualizar(categoria_id: int, **datos):
+        """Actualizar con validaciones de negocio"""
+        instancia = CategoriaRepository.get_by_id(categoria_id)
+        if not instancia:
+            raise ValidationError(f"No se encontró categoría con ID {categoria_id}")
+        return CategoriaRepository.update(instancia, **CategoriaService._validar(datos, excluir_id=categoria_id))
+
+    @staticmethod
+    def eliminar(categoria_id: int) -> bool:
+        """Eliminar con validaciones de negocio"""
+        if not CategoriaRepository.get_by_id(categoria_id):
+            raise ValidationError(f"No se encontró categoría con ID {categoria_id}")
+        return CategoriaRepository.delete(categoria_id)
