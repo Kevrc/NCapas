@@ -287,6 +287,11 @@ class EquipoRepository:
         return Equipo.objects.filter(deporte_id=deporte_id).select_related('deporte')
 
     @staticmethod
+    def exists_by_nombre(nombre: str, excluir_id: int = None) -> bool:
+        """Indica si ya existe un equipo con ese nombre"""
+        return Equipo.objects.filter(nombre=nombre).exclude(pk=excluir_id).exists()
+
+    @staticmethod
     def create(nombre: str, deporte_id: int, ciudad: str, fecha_fundacion=None):
         """Crear un nuevo equipo"""
         return Equipo.objects.create(
@@ -365,8 +370,7 @@ class EquipoService:
             raise ValidationError(f"No se encontró el deporte con ID {deporte_id}")
 
         # Validar que no exista un equipo con el mismo nombre
-        equipos = EquipoRepository.get_all()
-        if equipos.filter(nombre=nombre.strip()).exists():
+        if EquipoRepository.exists_by_nombre(nombre.strip()):
             raise ValidationError(f"Ya existe un equipo con el nombre '{nombre.strip()}'")
 
         return EquipoRepository.create(
@@ -384,19 +388,19 @@ class EquipoService:
         if not equipo:
             raise ValidationError(f"No se encontró el equipo con ID {equipo_id}")
 
-        # Validar nombre si se proporciona
-        if nombre:
-            nombre_limpio = nombre.strip()
-            if not nombre_limpio:
+        # Validar nombre si se proporciona (is not None: así se detecta el texto vacío)
+        if nombre is not None:
+            nombre = nombre.strip()
+            if not nombre:
                 raise ValidationError("El nombre del equipo no puede estar vacío")
-            nombre = nombre_limpio
+            if EquipoRepository.exists_by_nombre(nombre, excluir_id=equipo_id):
+                raise ValidationError(f"Ya existe un equipo con el nombre '{nombre}'")
 
         # Validar ciudad si se proporciona
-        if ciudad:
-            ciudad_limpio = ciudad.strip()
-            if not ciudad_limpio:
+        if ciudad is not None:
+            ciudad = ciudad.strip()
+            if not ciudad:
                 raise ValidationError("La ciudad del equipo no puede estar vacía")
-            ciudad = ciudad_limpio
 
         # Validar deporte si se proporciona
         if deporte_id:
@@ -425,8 +429,9 @@ class EquipoService:
         return EquipoRepository.delete(equipo_id)
 ```
 
-**No olvides importar al inicio del archivo**:
+**No olvides importar al inicio del archivo** (`ValidationError` y `timezone` ya vienen importados en `services.py`):
 ```python
+from django.core.exceptions import ValidationError
 from .repositories import DeporteRepository, EventoRepository, ParticipanteRepository, EquipoRepository
 ```
 
@@ -486,7 +491,7 @@ class EquipoForm(forms.ModelForm):
         return ciudad
 ```
 
-**No olvides importar el modelo**:
+**No olvides importar el modelo** (`ValidationError` ya viene importado en `forms.py`):
 ```python
 from .models import Deporte, Evento, Participante, Equipo
 ```
@@ -588,15 +593,14 @@ class EquipoDeleteView(DeleteView):
     template_name = 'eventos/eliminar_equipo.html'
     success_url = reverse_lazy('eventos:lista_equipos')
 
-    def delete(self, request, *args, **kwargs):
+    # Django 4+: el POST llega a form_valid(), no a delete()
+    def form_valid(self, form):
         try:
-            equipo_id = self.kwargs.get('pk')
-            EquipoService.eliminar(equipo_id)
+            EquipoService.eliminar(self.kwargs.get('pk'))
             messages.success(self.request, 'Equipo eliminado exitosamente.')
-            return redirect(self.success_url)
         except ValidationError as e:
             messages.error(self.request, str(e))
-            return redirect(self.success_url)
+        return redirect(self.success_url)
 ```
 
 **No olvides importar el modelo**:
@@ -889,8 +893,6 @@ CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
 **Archivo**: `docker-compose.yml`
 
 ```yaml
-version: '3.8'
-
 services:
   web:
     build: .
@@ -902,6 +904,7 @@ services:
       - "8000:8000"
     environment:
       - DEBUG=1
+      - DB_HOST=db
       - SECRET_KEY=django-insecure-change-in-production
     depends_on:
       - db
@@ -924,30 +927,15 @@ volumes:
 
 ### Paso 3: Actualizar settings.py para PostgreSQL
 
-Si quieres usar PostgreSQL en Docker, actualiza `settings.py`:
+`settings.py` ya elige la base de datos según el entorno: si existe la variable `DB_HOST`
+(la define `docker-compose.yml`) usa PostgreSQL; si no, usa SQLite para desarrollo local.
+El driver `psycopg2-binary` está en `requirements.txt`.
 
 ```python
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.environ.get('DB_NAME', 'eventos_db'),
-        'USER': os.environ.get('DB_USER', 'eventos_user'),
-        'PASSWORD': os.environ.get('DB_PASSWORD', 'eventos_pass'),
-        'HOST': os.environ.get('DB_HOST', 'db'),
-        'PORT': os.environ.get('DB_PORT', '5432'),
-    }
-}
-```
-
-O mantén SQLite para desarrollo:
-
-```python
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
-}
+if os.environ.get('DB_HOST'):
+    DATABASES = {'default': {'ENGINE': 'django.db.backends.postgresql', ...}}
+else:
+    DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', ...}}
 ```
 
 ### Paso 4: Crear .dockerignore
@@ -1069,6 +1057,9 @@ python manage.py collectstatic
 
 # Verificar configuración
 python manage.py check
+
+# Ejecutar pruebas
+python manage.py test
 ```
 
 ### Docker
@@ -1176,6 +1167,8 @@ Recuerda siempre seguir el orden de las capas:
 ¡Buena suerte con tu desarrollo! 🚀
 
 ---
+
+**Nota**: el ejemplo "Equipo" ya está implementado en este repositorio (`eventos/`), con pruebas en `eventos/tests.py`.
 
 **Creado por**: @xavicrip  
 **Fecha**: 2024  
