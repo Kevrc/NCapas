@@ -1,7 +1,7 @@
 from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
-from .models import Deporte, Evento, Participante, Equipo
+from .models import Deporte, Evento, Participante, Equipo, Sede
 
 
 class DeporteForm(forms.ModelForm):
@@ -188,3 +188,23 @@ class EquipoForm(forms.ModelForm):
         if not ciudad:
             raise ValidationError("La ciudad no puede estar vacía")
         return ciudad
+
+
+class SedeForm(forms.ModelForm):
+    """Formulario para crear y editar Sedes"""
+
+    class Meta:
+        model = Sede
+        fields = ['nombre', 'direccion', 'ciudad', 'capacidad']
+        widgets = {
+            'nombre': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Nombre de la sede'}),
+            'direccion': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Dirección'}),
+            'ciudad': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ciudad'}),
+            'capacidad': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Capacidad de espectadores', 'min': 1})
+        }
+        labels = {
+            'nombre': 'Nombre',
+            'direccion': 'Dirección',
+            'ciudad': 'Ciudad',
+            'capacidad': 'Capacidad'
+        }
