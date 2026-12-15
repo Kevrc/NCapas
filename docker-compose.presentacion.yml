@@ -1,0 +1,14 @@
+# PC 1 - CAPA DE PRESENTACIÓN
+# Corre views/forms/templates. NO tiene base de datos ni lógica de negocio: llama a la PC 2 por HTTP.
+#   NEGOCIO_URL=http://<IP de la PC 2>:8001  API_KEY=<clave compartida>  docker compose -f docker-compose.presentacion.yml up --build
+services:
+  presentacion:
+    build: .
+    command: python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "${WEB_PORT:-8000}:8000"
+    environment:
+      - NODE_ROLE=presentacion
+      - NEGOCIO_URL=${NEGOCIO_URL:?Define NEGOCIO_URL, p. ej. http://192.168.1.20:8001}
+      - API_KEY=${API_KEY:-clave-demo-3-capas}
+    restart: unless-stopped

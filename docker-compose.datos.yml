@@ -1,0 +1,32 @@
+# PC 3 - CAPA DE DATOS
+# Solo base de datos: PostgreSQL (puerto 5432 abierto a la red) + Adminer para mostrarla en la demo.
+#   docker compose -f docker-compose.datos.yml up -d
+# Adminer: http://localhost:8080  (Sistema: PostgreSQL, Servidor: db, usuario/clave/BD de abajo)
+services:
+  db:
+    image: postgres:15-alpine
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=${DB_NAME:-eventos_db}
+      - POSTGRES_USER=${DB_USER:-eventos_user}
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-eventos_pass}
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-eventos_user} -d ${DB_NAME:-eventos_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  adminer:
+    image: adminer
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

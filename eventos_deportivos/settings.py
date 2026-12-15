@@ -26,7 +26,25 @@ SECRET_KEY = 'django-insecure-ikph29(foq-bcvd&130m7bzi5!68u00ytcy=%g5s%6!^c*14j$
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+# En la demo de 3 PCs se accede por IP, por eso se permite cualquier host por defecto.
+# En producción define ALLOWED_HOSTS="midominio.com,otro.com".
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', '*').split(',') if h.strip()]
+
+# ---------------------------------------------------------------------------
+# Rol del nodo (arquitectura en 3 capas distribuida en 3 computadoras)
+#   monolito       -> las 3 capas en un solo proceso (comportamiento original)
+#   presentacion   -> PC 1: vistas/plantillas; NO tiene acceso a la BD, llama a la PC 2 por HTTP
+#   negocio        -> PC 2: services + repositories; expone la API /api/ y se conecta a la BD de la PC 3
+# La capa de datos (PC 3) es el servidor PostgreSQL (ver docker-compose.datos.yml).
+# ---------------------------------------------------------------------------
+NODE_ROLE = os.environ.get('NODE_ROLE', 'monolito')
+if NODE_ROLE not in ('monolito', 'presentacion', 'negocio'):
+    raise ValueError("NODE_ROLE debe ser 'monolito', 'presentacion' o 'negocio'")
+
+# URL de la capa de negocio (la usa la presentación) y clave compartida entre PC 1 y PC 2
+NEGOCIO_URL = os.environ.get('NEGOCIO_URL', 'http://localhost:8001')
+NEGOCIO_TIMEOUT = float(os.environ.get('NEGOCIO_TIMEOUT', '15'))
+API_KEY = os.environ.get('API_KEY', 'clave-demo-3-capas')
 
 
 # Application definition
@@ -51,7 +69,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-ROOT_URLCONF = 'eventos_deportivos.urls'
+ROOT_URLCONF = 'eventos_deportivos.urls_negocio' if NODE_ROLE == 'negocio' else 'eventos_deportivos.urls'
 
 TEMPLATES = [
     {
@@ -76,7 +94,10 @@ WSGI_APPLICATION = 'eventos_deportivos.wsgi.application'
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
 # PostgreSQL si hay DB_HOST (Docker); SQLite en desarrollo local
-if os.environ.get('DB_HOST'):
+if NODE_ROLE == 'presentacion':
+    # La capa de presentación NO accede a la base de datos: todo pasa por la capa de negocio
+    DATABASES = {'default': {'ENGINE': 'django.db.backends.dummy'}}
+elif os.environ.get('DB_HOST'):
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
@@ -139,3 +160,12 @@ STATICFILES_DIRS = [
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+# ---------------------------------------------------------------------------
+# Presentación sin base de datos: sesiones y mensajes viajan en cookies firmadas
+# ---------------------------------------------------------------------------
+if NODE_ROLE == 'presentacion':
+    SESSION_ENGINE = 'django.contrib.sessions.backends.signed_cookies'
+    MESSAGE_STORAGE = 'django.contrib.messages.storage.cookie.CookieStorage'
+    MIDDLEWARE.append('eventos.middleware.ServicioNoDisponibleMiddleware')

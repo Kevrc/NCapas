@@ -1,0 +1,18 @@
+# PC 2 - CAPA DE LÓGICA DE NEGOCIO
+# Corre services.py + repositories.py, expone la API en el puerto 8001 y se conecta a PostgreSQL (PC 3).
+#   DB_HOST=<IP de la PC 3>  API_KEY=<clave compartida con la PC 1>  docker compose -f docker-compose.negocio.yml up --build
+services:
+  negocio:
+    build: .
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8001"
+    ports:
+      - "${NEGOCIO_PORT:-8001}:8001"
+    environment:
+      - NODE_ROLE=negocio
+      - DB_HOST=${DB_HOST:?Define DB_HOST con la IP de la PC 3 (capa de datos)}
+      - DB_PORT=${DB_PORT:-5432}
+      - DB_NAME=${DB_NAME:-eventos_db}
+      - DB_USER=${DB_USER:-eventos_user}
+      - DB_PASSWORD=${DB_PASSWORD:-eventos_pass}
+      - API_KEY=${API_KEY:-clave-demo-3-capas}
+    restart: unless-stopped

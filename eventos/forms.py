@@ -1,10 +1,42 @@
 from django import forms
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from .models import Deporte, Evento, Participante, Equipo, Sede, Categoria, Arbitro, EventoParticipante
+from .gateway import SERVICIO_POR_MODELO
+
+EN_PRESENTACION = settings.NODE_ROLE == 'presentacion'
 
 
-class DeporteForm(forms.ModelForm):
+class FormularioBase(forms.ModelForm):
+    """
+    Base de los formularios. En la PC de presentación no hay base de datos, por lo que:
+      - las opciones de los campos de selección se piden a la capa de negocio (`opciones`)
+      - no se valida contra la BD (unicidad, existencia de FK): eso lo hace el service
+    En modo monolito se comporta como un ModelForm normal.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if EN_PRESENTACION:
+            for campo in self.fields.values():
+                if isinstance(campo, forms.ModelChoiceField):
+                    campo.queryset = self.opciones(campo.queryset.model)
+
+    @staticmethod
+    def opciones(modelo):
+        """Opciones de un campo de selección: ORM en monolito, capa de negocio en presentación"""
+        if EN_PRESENTACION:
+            return SERVICIO_POR_MODELO[modelo].obtener_todos()
+        return modelo.objects.all()
+
+    def _post_clean(self):
+        if EN_PRESENTACION:
+            return
+        super()._post_clean()
+
+
+class DeporteForm(FormularioBase):
     """Formulario para crear y editar Deportes"""
 
     class Meta:
@@ -35,7 +67,7 @@ class DeporteForm(forms.ModelForm):
         return nombre
 
 
-class ParticipanteForm(forms.ModelForm):
+class ParticipanteForm(FormularioBase):
     """Formulario para crear y editar Participantes"""
 
     class Meta:
@@ -89,7 +121,7 @@ class ParticipanteForm(forms.ModelForm):
         return email
 
 
-class EventoForm(forms.ModelForm):
+class EventoForm(FormularioBase):
     """Formulario para crear y editar Eventos"""
 
     class Meta:
@@ -131,9 +163,9 @@ class EventoForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['deporte'].queryset = Deporte.objects.all().order_by('nombre')
-        self.fields['sede'].queryset = Sede.objects.all().order_by('nombre')
-        self.fields['arbitros'].queryset = Arbitro.objects.all()
+        self.fields['deporte'].queryset = self.opciones(Deporte).order_by('nombre')
+        self.fields['sede'].queryset = self.opciones(Sede).order_by('nombre')
+        self.fields['arbitros'].queryset = self.opciones(Arbitro)
         self.fields['arbitros'].required = False
         self.fields['sede'].empty_label = '— Sin sede —'
 
@@ -162,7 +194,7 @@ class EventoForm(forms.ModelForm):
         return fecha
 
 
-class EquipoForm(forms.ModelForm):
+class EquipoForm(FormularioBase):
     """Formulario para crear y editar Equipos"""
 
     class Meta:
@@ -183,7 +215,7 @@ class EquipoForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['deporte'].queryset = Deporte.objects.all().order_by('nombre')
+        self.fields['deporte'].queryset = self.opciones(Deporte).order_by('nombre')
 
     def clean_nombre(self):
         nombre = (self.cleaned_data.get('nombre') or '').strip()
@@ -198,7 +230,7 @@ class EquipoForm(forms.ModelForm):
         return ciudad
 
 
-class SedeForm(forms.ModelForm):
+class SedeForm(FormularioBase):
     """Formulario para crear y editar Sedes"""
 
     class Meta:
@@ -218,7 +250,7 @@ class SedeForm(forms.ModelForm):
         }
 
 
-class CategoriaForm(forms.ModelForm):
+class CategoriaForm(FormularioBase):
     """Formulario para crear y editar Categorías"""
 
     class Meta:
@@ -238,7 +270,7 @@ class CategoriaForm(forms.ModelForm):
         }
 
 
-class ArbitroForm(forms.ModelForm):
+class ArbitroForm(FormularioBase):
     """Formulario para crear y editar Árbitros"""
 
     class Meta:
@@ -260,7 +292,7 @@ class ArbitroForm(forms.ModelForm):
         }
 
 
-class InscripcionForm(forms.ModelForm):
+class InscripcionForm(FormularioBase):
     """Formulario para inscribir un participante en un evento"""
 
     class Meta:
@@ -290,8 +322,8 @@ class InscripcionForm(forms.ModelForm):
         self.fields['categoria'].empty_label = '— Sin categoría —'
         self.fields['equipo'].required = False
         self.fields['categoria'].required = False
-        self.fields['evento'].queryset = Evento.objects.order_by('-fecha')
-        self.fields['categoria'].queryset = Categoria.objects.select_related('evento')
+        self.fields['evento'].queryset = self.opciones(Evento).order_by('-fecha')
+        self.fields['categoria'].queryset = self.opciones(Categoria).select_related('evento')
 
     def validate_unique(self):
         # La unicidad evento+participante la valida el servicio con un mensaje de negocio

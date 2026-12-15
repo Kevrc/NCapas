@@ -1,3 +1,4 @@
+from django.http import Http404
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.generic import ListView, CreateView, DetailView, UpdateView, DeleteView
 from django.contrib import messages
@@ -5,7 +6,22 @@ from django.urls import reverse_lazy
 from django.core.exceptions import ValidationError
 from .models import Deporte, Evento, Participante, Equipo, Sede, Categoria, Arbitro, EventoParticipante
 from .forms import DeporteForm, EventoForm, ParticipanteForm, EquipoForm, SedeForm, CategoriaForm, ArbitroForm, InscripcionForm
-from .services import DeporteService, EventoService, ParticipanteService, EquipoService, SedeService, CategoriaService, ArbitroService
+from .gateway import DeporteService, EventoService, ParticipanteService, EquipoService, SedeService, CategoriaService, ArbitroService
+
+
+class ObjetoPorServicioMixin:
+    """
+    Las vistas de editar/eliminar obtienen el objeto desde el service (no desde el ORM),
+    así funcionan igual cuando la presentación corre en otra PC sin base de datos.
+    """
+    servicio = None
+    metodo_obtener = 'obtener_por_id'
+
+    def get_object(self, queryset=None):
+        obj = getattr(self.servicio, self.metodo_obtener)(self.kwargs.get('pk'))
+        if obj is None:
+            raise Http404('No encontrado')
+        return obj
 
 
 # ==================== VISTAS PARA DEPORTES ====================
@@ -60,8 +76,9 @@ class DeporteDetailView(DetailView):
         return context
 
 
-class DeporteUpdateView(UpdateView):
+class DeporteUpdateView(ObjetoPorServicioMixin, UpdateView):
     """Vista para actualizar un deporte"""
+    servicio = DeporteService
     model = Deporte
     form_class = DeporteForm
     template_name = 'eventos/crear_deporte.html'
@@ -80,8 +97,9 @@ class DeporteUpdateView(UpdateView):
             return self.form_invalid(form)
 
 
-class DeporteDeleteView(DeleteView):
+class DeporteDeleteView(ObjetoPorServicioMixin, DeleteView):
     """Vista para eliminar un deporte"""
+    servicio = DeporteService
     model = Deporte
     template_name = 'eventos/eliminar_deporte.html'
     success_url = reverse_lazy('eventos:lista_deportes')
@@ -156,8 +174,9 @@ class ParticipanteDetailView(DetailView):
         return context
 
 
-class ParticipanteUpdateView(UpdateView):
+class ParticipanteUpdateView(ObjetoPorServicioMixin, UpdateView):
     """Vista para actualizar un participante"""
+    servicio = ParticipanteService
     model = Participante
     form_class = ParticipanteForm
     template_name = 'eventos/crear_participante.html'
@@ -184,8 +203,9 @@ class ParticipanteUpdateView(UpdateView):
             return self.form_invalid(form)
 
 
-class ParticipanteDeleteView(DeleteView):
+class ParticipanteDeleteView(ObjetoPorServicioMixin, DeleteView):
     """Vista para eliminar un participante"""
+    servicio = ParticipanteService
     model = Participante
     template_name = 'eventos/eliminar_participante.html'
     success_url = reverse_lazy('eventos:lista_participantes')
@@ -265,8 +285,9 @@ class EventoDetailView(DetailView):
         return context
 
 
-class EventoUpdateView(UpdateView):
+class EventoUpdateView(ObjetoPorServicioMixin, UpdateView):
     """Vista para actualizar un evento"""
+    servicio = EventoService
     model = Evento
     form_class = EventoForm
     template_name = 'eventos/crear_evento.html'
@@ -297,8 +318,9 @@ class EventoUpdateView(UpdateView):
             return self.form_invalid(form)
 
 
-class EventoDeleteView(DeleteView):
+class EventoDeleteView(ObjetoPorServicioMixin, DeleteView):
     """Vista para eliminar un evento"""
+    servicio = EventoService
     model = Evento
     template_name = 'eventos/eliminar_evento.html'
     success_url = reverse_lazy('eventos:lista_eventos')
@@ -362,8 +384,9 @@ class EquipoDetailView(DetailView):
         return equipo
 
 
-class EquipoUpdateView(UpdateView):
+class EquipoUpdateView(ObjetoPorServicioMixin, UpdateView):
     """Vista para actualizar un equipo"""
+    servicio = EquipoService
     model = Equipo
     form_class = EquipoForm
     template_name = 'eventos/crear_equipo.html'
@@ -385,8 +408,9 @@ class EquipoUpdateView(UpdateView):
             return self.form_invalid(form)
 
 
-class EquipoDeleteView(DeleteView):
+class EquipoDeleteView(ObjetoPorServicioMixin, DeleteView):
     """Vista para eliminar un equipo"""
+    servicio = EquipoService
     model = Equipo
     template_name = 'eventos/eliminar_equipo.html'
     success_url = reverse_lazy('eventos:lista_equipos')
@@ -449,8 +473,9 @@ class SedeDetailView(DetailView):
         return obj
 
 
-class SedeUpdateView(UpdateView):
+class SedeUpdateView(ObjetoPorServicioMixin, UpdateView):
     """Vista para actualizar una sede"""
+    servicio = SedeService
     model = Sede
     form_class = SedeForm
     template_name = 'eventos/crear_sede.html'
@@ -472,8 +497,9 @@ class SedeUpdateView(UpdateView):
             return self.form_invalid(form)
 
 
-class SedeDeleteView(DeleteView):
+class SedeDeleteView(ObjetoPorServicioMixin, DeleteView):
     """Vista para eliminar una sede"""
+    servicio = SedeService
     model = Sede
     template_name = 'eventos/eliminar_sede.html'
     success_url = reverse_lazy('eventos:lista_sedes')
@@ -536,8 +562,9 @@ class CategoriaDetailView(DetailView):
         return obj
 
 
-class CategoriaUpdateView(UpdateView):
+class CategoriaUpdateView(ObjetoPorServicioMixin, UpdateView):
     """Vista para actualizar una categoría"""
+    servicio = CategoriaService
     model = Categoria
     form_class = CategoriaForm
     template_name = 'eventos/crear_categoria.html'
@@ -559,8 +586,9 @@ class CategoriaUpdateView(UpdateView):
             return self.form_invalid(form)
 
 
-class CategoriaDeleteView(DeleteView):
+class CategoriaDeleteView(ObjetoPorServicioMixin, DeleteView):
     """Vista para eliminar una categoría"""
+    servicio = CategoriaService
     model = Categoria
     template_name = 'eventos/eliminar_categoria.html'
     success_url = reverse_lazy('eventos:lista_categorias')
@@ -624,8 +652,9 @@ class ArbitroDetailView(DetailView):
         return obj
 
 
-class ArbitroUpdateView(UpdateView):
+class ArbitroUpdateView(ObjetoPorServicioMixin, UpdateView):
     """Vista para actualizar un árbitro"""
+    servicio = ArbitroService
     model = Arbitro
     form_class = ArbitroForm
     template_name = 'eventos/crear_arbitro.html'
@@ -648,8 +677,9 @@ class ArbitroUpdateView(UpdateView):
             return self.form_invalid(form)
 
 
-class ArbitroDeleteView(DeleteView):
+class ArbitroDeleteView(ObjetoPorServicioMixin, DeleteView):
     """Vista para eliminar un árbitro"""
+    servicio = ArbitroService
     model = Arbitro
     template_name = 'eventos/eliminar_arbitro.html'
     success_url = reverse_lazy('eventos:lista_arbitros')
@@ -706,8 +736,10 @@ class InscripcionCreateView(CreateView):
             return self.form_invalid(form)
 
 
-class InscripcionDeleteView(DeleteView):
+class InscripcionDeleteView(ObjetoPorServicioMixin, DeleteView):
     """Vista para cancelar una inscripción"""
+    servicio = EventoService
+    metodo_obtener = 'obtener_inscripcion'
     model = EventoParticipante
     template_name = 'eventos/eliminar_inscripcion.html'
     success_url = reverse_lazy('eventos:lista_inscripciones')

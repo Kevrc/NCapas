@@ -200,3 +200,97 @@ class InscripcionTests(TestCase):
         ins = EventoParticipante.objects.get()
         self.client.post(reverse('eventos:eliminar_inscripcion', args=[ins.pk]))
         self.assertFalse(EventoParticipante.objects.exists())
+
+
+# ==================== PRUEBAS DE LA ARQUITECTURA DISTRIBUIDA (3 PCs) ====================
+
+import json
+
+from django.test import override_settings
+
+from .repositories import SIN_CAMBIO
+from .serializacion import codificar, decodificar, ListaRemota
+
+
+class SerializacionTests(TestCase):
+    """La PC 2 serializa y la PC 1 reconstruye los modelos sin consultar la base de datos"""
+
+    def setUp(self):
+        self.deporte = Deporte.objects.create(nombre='Tenis')
+        self.arbitro = Arbitro.objects.create(nombre='Ana', apellido='Paz', licencia='L1')
+        self.evento = Evento.objects.create(
+            nombre='Copa', deporte=self.deporte, fecha=timezone.now() + timedelta(days=5), lugar='Quito')
+        self.evento.arbitros.add(self.arbitro)
+        participante = Participante.objects.create(nombre='Luis', apellido='Mora', email='l@x.com')
+        EventoParticipante.objects.create(evento=self.evento, participante=participante)
+
+    def _viaje(self, valor):
+        return decodificar(json.loads(json.dumps(codificar(valor))))
+
+    def test_modelo_conserva_relaciones_sin_consultar_la_bd(self):
+        evento = self._viaje(Evento.objects.get(pk=self.evento.pk))
+        with self.assertNumQueries(0):
+            self.assertEqual(evento.deporte.nombre, 'Tenis')
+            self.assertIsNone(evento.sede)
+            self.assertEqual([a.nombre for a in evento.arbitros.all()], ['Ana'])
+            self.assertEqual(evento.participantes.count(), 1)
+            self.assertEqual(str(evento), 'Copa - Tenis')
+
+    def test_queryset_se_convierte_en_lista_remota(self):
+        lista = self._viaje(Evento.objects.all())
+        self.assertIsInstance(lista, ListaRemota)
+        with self.assertNumQueries(0):
+            self.assertEqual(lista.count(), 1)
+            self.assertEqual(lista.get(pk=str(self.evento.pk)).nombre, 'Copa')
+            self.assertEqual(lista.filter(pk__in=[str(self.evento.pk)]).count(), 1)
+            self.assertEqual(len(lista[:5]), 1)
+        with self.assertRaises(Evento.DoesNotExist):
+            lista.get(pk=999)
+
+    def test_fechas_y_sentinela(self):
+        ahora = timezone.now()
+        self.assertEqual(self._viaje(ahora), ahora)
+        self.assertEqual(self._viaje(ahora.date()), ahora.date())
+        self.assertIs(self._viaje(SIN_CAMBIO), SIN_CAMBIO)
+        self.assertEqual(self._viaje({'a': [1, None, True]}), {'a': [1, None, True]})
+
+
+@override_settings(ROOT_URLCONF='eventos_deportivos.urls_negocio', API_KEY='clave-test')
+class ApiNegocioTests(TestCase):
+    """API de la capa de negocio (PC 2)"""
+
+    def rpc(self, servicio, metodo, kwargs=None, clave='clave-test'):
+        return self.client.post(
+            f'/api/rpc/{servicio}/{metodo}/',
+            data=json.dumps({'args': [], 'kwargs': codificar(kwargs or {})}),
+            content_type='application/json',
+            HTTP_X_API_KEY=clave,
+        )
+
+    def test_exige_api_key(self):
+        self.assertEqual(self.rpc('DeporteService', 'obtener_todos', clave='otra').status_code, 401)
+        self.assertEqual(self.client.post('/api/rpc/DeporteService/obtener_todos/').status_code, 401)
+
+    def test_crea_y_lista_deportes(self):
+        r = self.rpc('DeporteService', 'crear', {'nombre': 'Judo'})
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(Deporte.objects.filter(nombre='Judo').exists())
+        lista = decodificar(self.rpc('DeporteService', 'obtener_todos').json()['resultado'])
+        self.assertEqual([d.nombre for d in lista], ['Judo'])
+
+    def test_regla_de_negocio_se_devuelve_como_422(self):
+        self.rpc('DeporteService', 'crear', {'nombre': 'Judo'})
+        r = self.rpc('DeporteService', 'crear', {'nombre': 'Judo'})
+        self.assertEqual(r.status_code, 422)
+        self.assertEqual(r.json()['error'], 'validacion')
+        self.assertIn('Ya existe', r.json()['mensajes'][0])
+
+    def test_no_expone_metodos_privados_ni_servicios_desconocidos(self):
+        self.assertEqual(self.rpc('EventoService', '_validar_sede').status_code, 404)
+        self.assertEqual(self.rpc('Inexistente', 'obtener_todos').status_code, 404)
+        self.assertEqual(self.rpc('DeporteService', 'no_existe').status_code, 404)
+
+    def test_salud(self):
+        r = self.client.get('/api/salud/')
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.json()['base_datos']['ok'])
