@@ -60,6 +60,6 @@ class CategoriaAdmin(admin.ModelAdmin):
 
 @admin.register(Arbitro)
 class ArbitroAdmin(admin.ModelAdmin):
-    list_display = ('id', 'nombre', 'apellido', 'licencia', 'telefono', 'fecha_creacion')
+    list_display = ('id', 'nombre', 'apellido', 'licencia', 'telefono', 'email', 'fecha_creacion')
     list_filter = ('fecha_creacion',)
-    search_fields = ('nombre', 'apellido', 'licencia', 'telefono')
+    search_fields = ('nombre', 'apellido', 'licencia', 'telefono', 'email')

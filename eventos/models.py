@@ -177,6 +177,7 @@ class Arbitro(models.Model):
     nombre = models.CharField(max_length=100, verbose_name="Nombre")
     apellido = models.CharField(max_length=100, verbose_name="Apellido")
     licencia = models.CharField(max_length=50, unique=True, verbose_name="Licencia")
+    email = models.EmailField(blank=True, null=True, verbose_name="Correo electrónico")
     telefono = models.CharField(max_length=20, blank=True, null=True, verbose_name="Teléfono")
     fecha_creacion = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Creación")
 
