@@ -127,6 +127,16 @@ class ArbitroTests(TestCase):
         with self.assertRaises(ValidationError):
             ArbitroService.crear(nombre="Luis", apellido="Paz", licencia="L-1", telefono=None)
 
+    def test_email_se_normaliza_y_no_se_repite(self):
+        r = self.client.post(reverse('eventos:crear_arbitro'), {
+            'nombre': 'Ana', 'apellido': 'Paz', 'licencia': 'L-1', 'email': ' ANA@X.com '})
+        self.assertRedirects(r, reverse('eventos:lista_arbitros'))
+        arbitro = Arbitro.objects.get()
+        self.assertEqual(arbitro.email, 'ana@x.com')
+        self.assertContains(self.client.get(reverse('eventos:lista_arbitros')), 'ana@x.com')
+        with self.assertRaises(ValidationError):
+            ArbitroService.crear(nombre="Luis", apellido="Paz", licencia="L-2", telefono=None, email="ana@x.com")
+
     def test_asignacion_a_evento_por_formulario(self):
         deporte = Deporte.objects.create(nombre="Fútbol")
         arbitro = ArbitroService.crear(nombre="Ana", apellido="Paz", licencia="L-1", telefono=None)
