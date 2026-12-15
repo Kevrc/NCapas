@@ -1,7 +1,7 @@
 from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
-from .models import Deporte, Evento, Participante, Equipo, Sede
+from .models import Deporte, Evento, Participante, Equipo, Sede, Categoria
 
 
 class DeporteForm(forms.ModelForm):
@@ -211,4 +211,24 @@ class SedeForm(forms.ModelForm):
             'direccion': 'Dirección',
             'ciudad': 'Ciudad',
             'capacidad': 'Capacidad'
+        }
+
+
+class CategoriaForm(forms.ModelForm):
+    """Formulario para crear y editar Categorías"""
+
+    class Meta:
+        model = Categoria
+        fields = ['evento', 'nombre', 'descripcion', 'cupo_maximo']
+        widgets = {
+            'evento': forms.Select(attrs={'class': 'form-control'}),
+            'nombre': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej.: Sub-18, Libre, Femenino'}),
+            'descripcion': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Descripción (opcional)'}),
+            'cupo_maximo': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Vacío = sin límite', 'min': 1})
+        }
+        labels = {
+            'evento': 'Evento',
+            'nombre': 'Nombre',
+            'descripcion': 'Descripción',
+            'cupo_maximo': 'Cupo máximo'
         }
