@@ -1,0 +1,34 @@
+{% extends 'eventos/base.html' %}
+
+{% block title %}Detalle de Sede - Sistema de Eventos Deportivos{% endblock %}
+
+{% block content %}
+{% if sede %}
+<div class="row">
+    <div class="col-md-8">
+        <h1>{{ sede }}</h1>
+        <div class="card mt-4">
+            <div class="card-body">
+                <p><strong>Nombre:</strong> {{ sede.nombre|default:"-" }}</p>
+                <p><strong>Dirección:</strong> {{ sede.direccion|default:"-" }}</p>
+                <p><strong>Ciudad:</strong> {{ sede.ciudad|default:"-" }}</p>
+                <p><strong>Capacidad:</strong> {{ sede.capacidad|default:"-" }}</p>
+                <p><strong>Fecha de Creación:</strong> {{ sede.fecha_creacion|date:"d/m/Y H:i" }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Acciones</h5>
+                <a href="{% url 'eventos:editar_sede' sede.pk %}" class="btn btn-warning w-100 mb-2">Editar</a>
+                <a href="{% url 'eventos:eliminar_sede' sede.pk %}" class="btn btn-danger w-100 mb-2">Eliminar</a>
+                <a href="{% url 'eventos:lista_sedes' %}" class="btn btn-secondary w-100">Volver a Lista</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-warning">Sede no encontrada.</div>
+{% endif %}
+{% endblock %}

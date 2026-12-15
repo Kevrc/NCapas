@@ -1,0 +1,38 @@
+{% extends 'eventos/base.html' %}
+
+{% block title %}{% if object %}Editar{% else %}Crear{% endif %} Sede - Sistema de Eventos Deportivos{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <h1>{% if object %}Editar Sede{% else %}Crear Sede{% endif %}</h1>
+        <form method="post" class="mt-4">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label for="{{ form.nombre.id_for_label }}" class="form-label">{{ form.nombre.label }}</label>
+                {{ form.nombre }}
+                {% if form.nombre.errors %}<div class="text-danger">{{ form.nombre.errors }}</div>{% endif %}
+            </div>
+            <div class="mb-3">
+                <label for="{{ form.direccion.id_for_label }}" class="form-label">{{ form.direccion.label }}</label>
+                {{ form.direccion }}
+                {% if form.direccion.errors %}<div class="text-danger">{{ form.direccion.errors }}</div>{% endif %}
+            </div>
+            <div class="mb-3">
+                <label for="{{ form.ciudad.id_for_label }}" class="form-label">{{ form.ciudad.label }}</label>
+                {{ form.ciudad }}
+                {% if form.ciudad.errors %}<div class="text-danger">{{ form.ciudad.errors }}</div>{% endif %}
+            </div>
+            <div class="mb-3">
+                <label for="{{ form.capacidad.id_for_label }}" class="form-label">{{ form.capacidad.label }}</label>
+                {{ form.capacidad }}
+                {% if form.capacidad.errors %}<div class="text-danger">{{ form.capacidad.errors }}</div>{% endif %}
+            </div>
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                <a href="{% url 'eventos:lista_sedes' %}" class="btn btn-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

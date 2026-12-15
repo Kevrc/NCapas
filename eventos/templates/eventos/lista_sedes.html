@@ -1,0 +1,45 @@
+{% extends 'eventos/base.html' %}
+
+{% block title %}Sedes - Sistema de Eventos Deportivos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Lista de Sedes</h1>
+    <a href="{% url 'eventos:crear_sede' %}" class="btn btn-primary">Crear Sede</a>
+</div>
+
+{% if sedes %}
+<div class="table-responsive">
+    <table class="table table-striped table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Ciudad</th>
+                <th>Capacidad</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for sede in sedes %}
+            <tr>
+                <td>{{ sede.id }}</td>
+                <td>{{ sede.nombre|default:"-" }}</td>
+                <td>{{ sede.ciudad|default:"-" }}</td>
+                <td>{{ sede.capacidad|default:"-" }}</td>
+                <td>
+                    <a href="{% url 'eventos:detalle_sede' sede.pk %}" class="btn btn-sm btn-info">Ver</a>
+                    <a href="{% url 'eventos:editar_sede' sede.pk %}" class="btn btn-sm btn-warning">Editar</a>
+                    <a href="{% url 'eventos:eliminar_sede' sede.pk %}" class="btn btn-sm btn-danger">Eliminar</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info">
+    No hay sedes registradas. <a href="{% url 'eventos:crear_sede' %}">Crear la primera</a>
+</div>
+{% endif %}
+{% endblock %}
