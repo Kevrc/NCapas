@@ -1,7 +1,7 @@
 # PC 3 - CAPA DE DATOS
 # Solo base de datos: PostgreSQL (puerto 5432 abierto a la red) + Adminer para mostrarla en la demo.
 #   docker compose -f docker-compose.datos.yml up -d
-# Adminer: http://localhost:8080  (Sistema: PostgreSQL, Servidor: db, usuario/clave/BD de abajo)
+# Adminer: http://localhost:8081  (cambiar con ADMINER_PORT si está ocupado) (Sistema: PostgreSQL, Servidor: db, usuario/clave/BD de abajo)
 services:
   db:
     image: postgres:15-alpine
@@ -23,7 +23,7 @@ services:
   adminer:
     image: adminer
     ports:
-      - "8080:8080"
+      - "${ADMINER_PORT:-8081}:8080"
     depends_on:
       - db
     restart: unless-stopped

@@ -6,7 +6,7 @@ Cada capa corre en una máquina distinta y se comunica **solo por red**:
  PC 1 · PRESENTACIÓN            PC 2 · NEGOCIO                      PC 3 · DATOS
  views, forms, templates   ──►  services.py + repositories.py  ──►  PostgreSQL
  (sin BD, sin reglas)  HTTP     API JSON  /api/rpc/...      SQL     (puerto 5432)
- puerto 8000                    puerto 8001                         puerto 5432 (+ Adminer 8080)
+ puerto 8000                    puerto 8001                         puerto 5432 (+ Adminer 8081)
 ```
 
 | PC | Capa | Qué corre | Archivo | Variable `NODE_ROLE` |
@@ -32,12 +32,15 @@ Cada capa corre en una máquina distinta y se comunica **solo por red**:
 ```powershell
 # Abrir el puerto de PostgreSQL y Adminer en el firewall de Windows (PowerShell como administrador)
 New-NetFirewallRule -DisplayName "Eventos PostgreSQL" -Direction Inbound -Protocol TCP -LocalPort 5432 -Action Allow
-New-NetFirewallRule -DisplayName "Eventos Adminer"    -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow
+New-NetFirewallRule -DisplayName "Eventos Adminer"    -Direction Inbound -Protocol TCP -LocalPort 8081 -Action Allow
 
 docker compose -f docker-compose.datos.yml up -d
 docker compose -f docker-compose.datos.yml ps        # db debe quedar "healthy"
 ipconfig                                             # anota tu IPv4 -> IP_PC3
 ```
+
+Adminer queda en el puerto 8081 (cámbialo con `$env:ADMINER_PORT = "9090"` si también está ocupado; el 8080 suele tenerlo Oracle u otros programas).
+Si PostgreSQL falla con "ports are not available" en el 5432, ya tienes un PostgreSQL local corriendo: detenlo o cambia el puerto publicado.
 
 Credenciales por defecto: BD `eventos_db`, usuario `eventos_user`, clave `eventos_pass`
 (se pueden cambiar con `DB_NAME`, `DB_USER`, `DB_PASSWORD`; la PC 2 debe usar los mismos).
@@ -69,7 +72,7 @@ Abrir `http://localhost:8000` (o `http://IP_PC1:8000` desde otro dispositivo).
 
 ## 4. Guion para demostrar que son 3 capas separadas
 
-1. **PC 3:** abrir Adminer (`http://localhost:8080`, sistema *PostgreSQL*, servidor `db`) y mostrar las tablas `eventos_*` vacías.
+1. **PC 3:** abrir Adminer (`http://localhost:8081`, sistema *PostgreSQL*, servidor `db`) y mostrar las tablas `eventos_*` vacías.
 2. **PC 1:** crear un deporte en la web. La PC 1 no tiene base de datos: muestra que la petición viaja a la PC 2.
 3. **PC 2:** en la consola de `negocio` se ve `POST /api/rpc/DeporteService/crear/`. Probar una regla de negocio (crear el mismo deporte otra vez, o un evento en el pasado): el rechazo lo decide la PC 2.
 4. **PC 3:** refrescar Adminer: aparece la fila nueva en `eventos_deporte`.
