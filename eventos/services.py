@@ -2,7 +2,7 @@ from typing import Optional, List
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from .models import Deporte, Evento, Participante
-from .repositories import SIN_CAMBIO, SedeRepository, ArbitroRepository, DeporteRepository, EventoRepository, ParticipanteRepository, EquipoRepository, SedeRepository, CategoriaRepository, ArbitroRepository
+from .repositories import SIN_CAMBIO, SedeRepository, ArbitroRepository, CategoriaRepository, DeporteRepository, EventoRepository, ParticipanteRepository, EquipoRepository, SedeRepository, CategoriaRepository, ArbitroRepository
 
 
 class DeporteService:
@@ -297,7 +297,8 @@ class EventoService:
         return EventoRepository.delete(evento_id)
 
     @staticmethod
-    def inscribir_participante(evento_id: int, participante_id: int, numero_inscripcion: str = None) -> bool:
+    def inscribir_participante(evento_id: int, participante_id: int, numero_inscripcion: str = None,
+                               equipo_id: int = None, categoria_id: int = None) -> bool:
         """Inscribir un participante a un evento con validaciones"""
         evento = EventoRepository.get_by_id(evento_id)
         if not evento:
@@ -317,8 +318,51 @@ class EventoService:
         if evento.fecha < timezone.now():
             raise ValidationError("No se pueden inscribir participantes a eventos pasados")
 
-        EventoRepository.agregar_participante(evento_id, participante_id, numero_inscripcion)
+        if equipo_id is not None:
+            equipo = EquipoRepository.get_by_id(equipo_id)
+            if not equipo:
+                raise ValidationError(f"No se encontró el equipo con ID {equipo_id}")
+            if equipo.deporte_id != evento.deporte_id:
+                raise ValidationError(
+                    f"El equipo '{equipo.nombre}' es de {equipo.deporte.nombre}, "
+                    f"pero el evento es de {evento.deporte.nombre}"
+                )
+
+        if categoria_id is not None:
+            categoria = CategoriaRepository.get_by_id(categoria_id)
+            if not categoria:
+                raise ValidationError(f"No se encontró la categoría con ID {categoria_id}")
+            if categoria.evento_id != evento.id:
+                raise ValidationError(f"La categoría '{categoria.nombre}' no pertenece a este evento")
+            if (categoria.cupo_maximo is not None
+                    and EventoRepository.contar_inscritos_categoria(categoria_id) >= categoria.cupo_maximo):
+                raise ValidationError(f"La categoría '{categoria.nombre}' ya no tiene cupos disponibles")
+
+        numero_inscripcion = (numero_inscripcion or '').strip() or f"INS-{evento_id:04d}-{participante_id:04d}"
+        EventoRepository.agregar_participante(
+            evento_id, participante_id, numero_inscripcion, equipo_id, categoria_id
+        )
         return True
+
+    @staticmethod
+    def obtener_inscripciones():
+        """Obtener todas las inscripciones"""
+        return EventoRepository.get_inscripciones()
+
+    @staticmethod
+    def obtener_inscripcion(inscripcion_id: int):
+        """Obtener una inscripción por su ID"""
+        return EventoRepository.get_inscripcion(inscripcion_id)
+
+    @staticmethod
+    def cancelar_inscripcion(inscripcion_id: int) -> bool:
+        """Cancelar una inscripción (solo si el evento aún no ha pasado)"""
+        inscripcion = EventoRepository.get_inscripcion(inscripcion_id)
+        if not inscripcion:
+            raise ValidationError(f"No se encontró la inscripción con ID {inscripcion_id}")
+        if inscripcion.evento.fecha < timezone.now():
+            raise ValidationError("No se pueden cancelar inscripciones de eventos pasados")
+        return EventoRepository.eliminar_inscripcion(inscripcion_id)
 
     @staticmethod
     def desinscribir_participante(evento_id: int, participante_id: int) -> bool:

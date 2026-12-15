@@ -199,15 +199,37 @@ class EventoRepository:
             return False
 
     @staticmethod
-    def agregar_participante(evento_id: int, participante_id: int, numero_inscripcion: str = None) -> EventoParticipante:
+    def agregar_participante(evento_id: int, participante_id: int, numero_inscripcion: str = None,
+                             equipo_id: int = None, categoria_id: int = None) -> EventoParticipante:
         """Agregar un participante a un evento"""
-        evento = Evento.objects.get(pk=evento_id)
-        participante = Participante.objects.get(pk=participante_id)
         return EventoParticipante.objects.create(
-            evento=evento,
-            participante=participante,
-            numero_inscripcion=numero_inscripcion
+            evento_id=evento_id,
+            participante_id=participante_id,
+            numero_inscripcion=numero_inscripcion,
+            equipo_id=equipo_id,
+            categoria_id=categoria_id
         )
+
+    @staticmethod
+    def get_inscripciones() -> QuerySet[EventoParticipante]:
+        """Obtener todas las inscripciones"""
+        return EventoParticipante.objects.select_related('evento', 'participante', 'equipo', 'categoria')
+
+    @staticmethod
+    def get_inscripcion(inscripcion_id: int) -> Optional[EventoParticipante]:
+        """Obtener una inscripción por su ID"""
+        return EventoRepository.get_inscripciones().filter(pk=inscripcion_id).first()
+
+    @staticmethod
+    def contar_inscritos_categoria(categoria_id: int) -> int:
+        """Cantidad de inscripciones en una categoría"""
+        return EventoParticipante.objects.filter(categoria_id=categoria_id).count()
+
+    @staticmethod
+    def eliminar_inscripcion(inscripcion_id: int) -> bool:
+        """Eliminar una inscripción por su ID"""
+        eliminadas, _ = EventoParticipante.objects.filter(pk=inscripcion_id).delete()
+        return eliminadas > 0
 
     @staticmethod
     def remover_participante(evento_id: int, participante_id: int) -> bool:
