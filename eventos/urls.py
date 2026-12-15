@@ -48,5 +48,12 @@ urlpatterns = [
     path('categorias/<int:pk>/', views.CategoriaDetailView.as_view(), name='detalle_categoria'),
     path('categorias/<int:pk>/editar/', views.CategoriaUpdateView.as_view(), name='editar_categoria'),
     path('categorias/<int:pk>/eliminar/', views.CategoriaDeleteView.as_view(), name='eliminar_categoria'),
+
+    # Árbitros
+    path('arbitros/', views.ArbitroListView.as_view(), name='lista_arbitros'),
+    path('arbitros/crear/', views.ArbitroCreateView.as_view(), name='crear_arbitro'),
+    path('arbitros/<int:pk>/', views.ArbitroDetailView.as_view(), name='detalle_arbitro'),
+    path('arbitros/<int:pk>/editar/', views.ArbitroUpdateView.as_view(), name='editar_arbitro'),
+    path('arbitros/<int:pk>/eliminar/', views.ArbitroDeleteView.as_view(), name='eliminar_arbitro'),
 ]
 

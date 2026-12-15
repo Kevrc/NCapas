@@ -3,9 +3,9 @@ from django.views.generic import ListView, CreateView, DetailView, UpdateView, D
 from django.contrib import messages
 from django.urls import reverse_lazy
 from django.core.exceptions import ValidationError
-from .models import Deporte, Evento, Participante, Equipo, Sede, Categoria
-from .forms import DeporteForm, EventoForm, ParticipanteForm, EquipoForm, SedeForm, CategoriaForm
-from .services import DeporteService, EventoService, ParticipanteService, EquipoService, SedeService, CategoriaService
+from .models import Deporte, Evento, Participante, Equipo, Sede, Categoria, Arbitro
+from .forms import DeporteForm, EventoForm, ParticipanteForm, EquipoForm, SedeForm, CategoriaForm, ArbitroForm
+from .services import DeporteService, EventoService, ParticipanteService, EquipoService, SedeService, CategoriaService, ArbitroService
 
 
 # ==================== VISTAS PARA DEPORTES ====================
@@ -567,6 +567,93 @@ class CategoriaDeleteView(DeleteView):
         try:
             CategoriaService.eliminar(self.kwargs.get('pk'))
             messages.success(self.request, 'Categoría eliminada exitosamente.')
+        except ValidationError as e:
+            messages.error(self.request, str(e))
+        return redirect(self.success_url)
+
+
+# ==================== VISTAS PARA ÁRBITROS ====================
+
+class ArbitroListView(ListView):
+    """Vista para listar árbitros"""
+    model = Arbitro
+    template_name = 'eventos/lista_arbitros.html'
+    context_object_name = 'arbitros'
+
+    def get_queryset(self):
+        return ArbitroService.obtener_todos()
+
+
+class ArbitroCreateView(CreateView):
+    """Vista para crear un árbitro"""
+    model = Arbitro
+    form_class = ArbitroForm
+    template_name = 'eventos/crear_arbitro.html'
+    success_url = reverse_lazy('eventos:lista_arbitros')
+
+    def form_valid(self, form):
+        datos = {
+            'nombre': form.cleaned_data.get('nombre'),
+            'apellido': form.cleaned_data.get('apellido'),
+            'licencia': form.cleaned_data.get('licencia'),
+            'telefono': form.cleaned_data.get('telefono'),
+        }
+        try:
+            ArbitroService.crear(**datos)
+            messages.success(self.request, 'Árbitro creado exitosamente.')
+            return redirect(self.success_url)
+        except ValidationError as e:
+            messages.error(self.request, str(e))
+            return self.form_invalid(form)
+
+
+class ArbitroDetailView(DetailView):
+    """Vista para ver el detalle de un árbitro"""
+    model = Arbitro
+    template_name = 'eventos/detalle_arbitro.html'
+    context_object_name = 'arbitro'
+
+    def get_object(self):
+        obj = ArbitroService.obtener_por_id(self.kwargs.get('pk'))
+        if not obj:
+            messages.error(self.request, 'Árbitro no encontrado.')
+            return None
+        return obj
+
+
+class ArbitroUpdateView(UpdateView):
+    """Vista para actualizar un árbitro"""
+    model = Arbitro
+    form_class = ArbitroForm
+    template_name = 'eventos/crear_arbitro.html'
+    success_url = reverse_lazy('eventos:lista_arbitros')
+
+    def form_valid(self, form):
+        datos = {
+            'nombre': form.cleaned_data.get('nombre'),
+            'apellido': form.cleaned_data.get('apellido'),
+            'licencia': form.cleaned_data.get('licencia'),
+            'telefono': form.cleaned_data.get('telefono'),
+        }
+        try:
+            ArbitroService.actualizar(self.kwargs.get('pk'), **datos)
+            messages.success(self.request, 'Árbitro actualizado exitosamente.')
+            return redirect(self.success_url)
+        except ValidationError as e:
+            messages.error(self.request, str(e))
+            return self.form_invalid(form)
+
+
+class ArbitroDeleteView(DeleteView):
+    """Vista para eliminar un árbitro"""
+    model = Arbitro
+    template_name = 'eventos/eliminar_arbitro.html'
+    success_url = reverse_lazy('eventos:lista_arbitros')
+
+    def form_valid(self, form):
+        try:
+            ArbitroService.eliminar(self.kwargs.get('pk'))
+            messages.success(self.request, 'Árbitro eliminado exitosamente.')
         except ValidationError as e:
             messages.error(self.request, str(e))
         return redirect(self.success_url)
