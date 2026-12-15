@@ -3,9 +3,9 @@ from django.views.generic import ListView, CreateView, DetailView, UpdateView, D
 from django.contrib import messages
 from django.urls import reverse_lazy
 from django.core.exceptions import ValidationError
-from .models import Deporte, Evento, Participante, Equipo
-from .forms import DeporteForm, EventoForm, ParticipanteForm, EquipoForm
-from .services import DeporteService, EventoService, ParticipanteService, EquipoService
+from .models import Deporte, Evento, Participante, Equipo, Sede
+from .forms import DeporteForm, EventoForm, ParticipanteForm, EquipoForm, SedeForm
+from .services import DeporteService, EventoService, ParticipanteService, EquipoService, SedeService
 
 
 # ==================== VISTAS PARA DEPORTES ====================
@@ -391,6 +391,93 @@ class EquipoDeleteView(DeleteView):
         try:
             EquipoService.eliminar(self.kwargs.get('pk'))
             messages.success(self.request, 'Equipo eliminado exitosamente.')
+        except ValidationError as e:
+            messages.error(self.request, str(e))
+        return redirect(self.success_url)
+
+
+# ==================== VISTAS PARA SEDES ====================
+
+class SedeListView(ListView):
+    """Vista para listar sedes"""
+    model = Sede
+    template_name = 'eventos/lista_sedes.html'
+    context_object_name = 'sedes'
+
+    def get_queryset(self):
+        return SedeService.obtener_todos()
+
+
+class SedeCreateView(CreateView):
+    """Vista para crear una sede"""
+    model = Sede
+    form_class = SedeForm
+    template_name = 'eventos/crear_sede.html'
+    success_url = reverse_lazy('eventos:lista_sedes')
+
+    def form_valid(self, form):
+        datos = {
+            'nombre': form.cleaned_data.get('nombre'),
+            'direccion': form.cleaned_data.get('direccion'),
+            'ciudad': form.cleaned_data.get('ciudad'),
+            'capacidad': form.cleaned_data.get('capacidad'),
+        }
+        try:
+            SedeService.crear(**datos)
+            messages.success(self.request, 'Sede creada exitosamente.')
+            return redirect(self.success_url)
+        except ValidationError as e:
+            messages.error(self.request, str(e))
+            return self.form_invalid(form)
+
+
+class SedeDetailView(DetailView):
+    """Vista para ver el detalle de una sede"""
+    model = Sede
+    template_name = 'eventos/detalle_sede.html'
+    context_object_name = 'sede'
+
+    def get_object(self):
+        obj = SedeService.obtener_por_id(self.kwargs.get('pk'))
+        if not obj:
+            messages.error(self.request, 'Sede no encontrada.')
+            return None
+        return obj
+
+
+class SedeUpdateView(UpdateView):
+    """Vista para actualizar una sede"""
+    model = Sede
+    form_class = SedeForm
+    template_name = 'eventos/crear_sede.html'
+    success_url = reverse_lazy('eventos:lista_sedes')
+
+    def form_valid(self, form):
+        datos = {
+            'nombre': form.cleaned_data.get('nombre'),
+            'direccion': form.cleaned_data.get('direccion'),
+            'ciudad': form.cleaned_data.get('ciudad'),
+            'capacidad': form.cleaned_data.get('capacidad'),
+        }
+        try:
+            SedeService.actualizar(self.kwargs.get('pk'), **datos)
+            messages.success(self.request, 'Sede actualizada exitosamente.')
+            return redirect(self.success_url)
+        except ValidationError as e:
+            messages.error(self.request, str(e))
+            return self.form_invalid(form)
+
+
+class SedeDeleteView(DeleteView):
+    """Vista para eliminar una sede"""
+    model = Sede
+    template_name = 'eventos/eliminar_sede.html'
+    success_url = reverse_lazy('eventos:lista_sedes')
+
+    def form_valid(self, form):
+        try:
+            SedeService.eliminar(self.kwargs.get('pk'))
+            messages.success(self.request, 'Sede eliminada exitosamente.')
         except ValidationError as e:
             messages.error(self.request, str(e))
         return redirect(self.success_url)

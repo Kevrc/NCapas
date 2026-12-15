@@ -34,5 +34,12 @@ urlpatterns = [
     path('equipos/<int:pk>/', views.EquipoDetailView.as_view(), name='detalle_equipo'),
     path('equipos/<int:pk>/editar/', views.EquipoUpdateView.as_view(), name='editar_equipo'),
     path('equipos/<int:pk>/eliminar/', views.EquipoDeleteView.as_view(), name='eliminar_equipo'),
+
+    # Sedes
+    path('sedes/', views.SedeListView.as_view(), name='lista_sedes'),
+    path('sedes/crear/', views.SedeCreateView.as_view(), name='crear_sede'),
+    path('sedes/<int:pk>/', views.SedeDetailView.as_view(), name='detalle_sede'),
+    path('sedes/<int:pk>/editar/', views.SedeUpdateView.as_view(), name='editar_sede'),
+    path('sedes/<int:pk>/eliminar/', views.SedeDeleteView.as_view(), name='eliminar_sede'),
 ]
 
