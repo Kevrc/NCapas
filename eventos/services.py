@@ -2,7 +2,7 @@ from typing import Optional, List
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from .models import Deporte, Evento, Participante
-from .repositories import DeporteRepository, EventoRepository, ParticipanteRepository
+from .repositories import DeporteRepository, EventoRepository, ParticipanteRepository, EquipoRepository
 
 
 class DeporteService:
@@ -307,3 +307,80 @@ class EventoService:
 
         return EventoRepository.remover_participante(evento_id, participante_id)
 
+
+class EquipoService:
+    """Servicio con lógica de negocio para Equipo"""
+
+    @staticmethod
+    def obtener_todos():
+        """Obtener todos los equipos"""
+        return EquipoRepository.get_all()
+
+    @staticmethod
+    def obtener_por_id(equipo_id: int):
+        """Obtener un equipo por su ID"""
+        return EquipoRepository.get_by_id(equipo_id)
+
+    @staticmethod
+    def obtener_por_deporte(deporte_id: int):
+        """Obtener equipos filtrados por deporte"""
+        return EquipoRepository.get_by_deporte(deporte_id)
+
+    @staticmethod
+    def crear(nombre: str, deporte_id: int, ciudad: str, fecha_fundacion=None):
+        """Crear un nuevo equipo con validaciones de negocio"""
+        if not nombre or not nombre.strip():
+            raise ValidationError("El nombre del equipo es obligatorio")
+        if not ciudad or not ciudad.strip():
+            raise ValidationError("La ciudad del equipo es obligatoria")
+        if not DeporteRepository.get_by_id(deporte_id):
+            raise ValidationError(f"No se encontró el deporte con ID {deporte_id}")
+
+        nombre = nombre.strip()
+        if EquipoRepository.exists_by_nombre(nombre):
+            raise ValidationError(f"Ya existe un equipo con el nombre '{nombre}'")
+
+        return EquipoRepository.create(
+            nombre=nombre,
+            deporte_id=deporte_id,
+            ciudad=ciudad.strip(),
+            fecha_fundacion=fecha_fundacion
+        )
+
+    @staticmethod
+    def actualizar(equipo_id: int, nombre: str = None, deporte_id: int = None,
+                   ciudad: str = None, fecha_fundacion=None):
+        """Actualizar un equipo existente con validaciones"""
+        equipo = EquipoRepository.get_by_id(equipo_id)
+        if not equipo:
+            raise ValidationError(f"No se encontró el equipo con ID {equipo_id}")
+
+        if nombre is not None:
+            nombre = nombre.strip()
+            if not nombre:
+                raise ValidationError("El nombre del equipo no puede estar vacío")
+            if EquipoRepository.exists_by_nombre(nombre, excluir_id=equipo_id):
+                raise ValidationError(f"Ya existe un equipo con el nombre '{nombre}'")
+
+        if ciudad is not None:
+            ciudad = ciudad.strip()
+            if not ciudad:
+                raise ValidationError("La ciudad del equipo no puede estar vacía")
+
+        if deporte_id and not DeporteRepository.get_by_id(deporte_id):
+            raise ValidationError(f"No se encontró el deporte con ID {deporte_id}")
+
+        return EquipoRepository.update(
+            equipo,
+            nombre=nombre,
+            deporte_id=deporte_id,
+            ciudad=ciudad,
+            fecha_fundacion=fecha_fundacion
+        )
+
+    @staticmethod
+    def eliminar(equipo_id: int) -> bool:
+        """Eliminar un equipo con validaciones de negocio"""
+        if not EquipoRepository.get_by_id(equipo_id):
+            raise ValidationError(f"No se encontró el equipo con ID {equipo_id}")
+        return EquipoRepository.delete(equipo_id)
