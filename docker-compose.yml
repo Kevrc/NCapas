@@ -6,7 +6,7 @@ services:
       - .:/app
       - static_volume:/app/staticfiles
     ports:
-      - "8000:8000"
+      - "${WEB_PORT:-8000}:8000"
     environment:
       - DEBUG=1
       - DB_HOST=db
