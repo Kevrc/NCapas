@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Deporte, Evento, Participante, EventoParticipante, Equipo, Sede, Categoria
+from .models import Deporte, Evento, Participante, EventoParticipante, Equipo, Sede, Categoria, Arbitro
 
 
 @admin.register(Deporte)
@@ -56,3 +56,10 @@ class CategoriaAdmin(admin.ModelAdmin):
     list_display = ('id', 'evento', 'nombre', 'cupo_maximo', 'fecha_creacion')
     list_filter = ('evento', 'fecha_creacion')
     search_fields = ('nombre',)
+
+
+@admin.register(Arbitro)
+class ArbitroAdmin(admin.ModelAdmin):
+    list_display = ('id', 'nombre', 'apellido', 'licencia', 'telefono', 'fecha_creacion')
+    list_filter = ('fecha_creacion',)
+    search_fields = ('nombre', 'apellido', 'licencia', 'telefono')

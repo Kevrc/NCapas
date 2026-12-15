@@ -65,6 +65,12 @@ class Evento(models.Model):
         related_name='eventos',
         verbose_name="Sede"
     )
+    arbitros = models.ManyToManyField(
+        'Arbitro',
+        blank=True,
+        related_name='eventos',
+        verbose_name="Árbitros"
+    )
     fecha_creacion = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Creación")
 
     class Meta:
@@ -148,3 +154,20 @@ class Categoria(models.Model):
 
     def __str__(self):
         return f"{self.nombre} - {self.evento.nombre}"
+
+
+class Arbitro(models.Model):
+    """Modelo para representar un árbitro"""
+    nombre = models.CharField(max_length=100, verbose_name="Nombre")
+    apellido = models.CharField(max_length=100, verbose_name="Apellido")
+    licencia = models.CharField(max_length=50, unique=True, verbose_name="Licencia")
+    telefono = models.CharField(max_length=20, blank=True, null=True, verbose_name="Teléfono")
+    fecha_creacion = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Creación")
+
+    class Meta:
+        verbose_name = "Árbitro"
+        verbose_name_plural = "Árbitros"
+        ordering = ['apellido', 'nombre']
+
+    def __str__(self):
+        return f"{self.nombre} {self.apellido}"
