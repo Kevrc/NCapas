@@ -57,6 +57,14 @@ class Evento(models.Model):
         related_name='eventos',
         verbose_name="Participantes"
     )
+    sede = models.ForeignKey(
+        'Sede',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='eventos',
+        verbose_name="Sede"
+    )
     fecha_creacion = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Creación")
 
     class Meta:
@@ -105,3 +113,20 @@ class Equipo(models.Model):
 
     def __str__(self):
         return f"{self.nombre} ({self.deporte.nombre})"
+
+
+class Sede(models.Model):
+    """Modelo para representar una sede"""
+    nombre = models.CharField(max_length=150, unique=True, verbose_name="Nombre")
+    direccion = models.CharField(max_length=200, verbose_name="Dirección")
+    ciudad = models.CharField(max_length=100, verbose_name="Ciudad")
+    capacidad = models.PositiveIntegerField(verbose_name="Capacidad")
+    fecha_creacion = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Creación")
+
+    class Meta:
+        verbose_name = "Sede"
+        verbose_name_plural = "Sedes"
+        ordering = ['nombre']
+
+    def __str__(self):
+        return f"{self.nombre} ({self.ciudad})"
