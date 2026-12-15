@@ -585,6 +585,9 @@ class ArbitroService:
         if not datos['licencia']:
             raise ValidationError("Licencia es obligatorio")
         datos['telefono'] = (datos.get('telefono') or '').strip() or None
+        datos['email'] = (datos.get('email') or '').strip().lower() or None
+        if datos['email'] and ArbitroRepository.exists(excluir_id, email=datos['email']):
+            raise ValidationError("Ya existe un árbitro con ese correo electrónico")
         if ArbitroRepository.exists(excluir_id, licencia=datos['licencia']):
             raise ValidationError("Ya existe un árbitro con esos datos (licencia)")
         return datos
