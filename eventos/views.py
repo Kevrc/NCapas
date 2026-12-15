@@ -3,9 +3,9 @@ from django.views.generic import ListView, CreateView, DetailView, UpdateView, D
 from django.contrib import messages
 from django.urls import reverse_lazy
 from django.core.exceptions import ValidationError
-from .models import Deporte, Evento, Participante, Equipo, Sede
-from .forms import DeporteForm, EventoForm, ParticipanteForm, EquipoForm, SedeForm
-from .services import DeporteService, EventoService, ParticipanteService, EquipoService, SedeService
+from .models import Deporte, Evento, Participante, Equipo, Sede, Categoria
+from .forms import DeporteForm, EventoForm, ParticipanteForm, EquipoForm, SedeForm, CategoriaForm
+from .services import DeporteService, EventoService, ParticipanteService, EquipoService, SedeService, CategoriaService
 
 
 # ==================== VISTAS PARA DEPORTES ====================
@@ -480,6 +480,93 @@ class SedeDeleteView(DeleteView):
         try:
             SedeService.eliminar(self.kwargs.get('pk'))
             messages.success(self.request, 'Sede eliminada exitosamente.')
+        except ValidationError as e:
+            messages.error(self.request, str(e))
+        return redirect(self.success_url)
+
+
+# ==================== VISTAS PARA CATEGORÍAS ====================
+
+class CategoriaListView(ListView):
+    """Vista para listar categorías"""
+    model = Categoria
+    template_name = 'eventos/lista_categorias.html'
+    context_object_name = 'categorias'
+
+    def get_queryset(self):
+        return CategoriaService.obtener_todos()
+
+
+class CategoriaCreateView(CreateView):
+    """Vista para crear una categoría"""
+    model = Categoria
+    form_class = CategoriaForm
+    template_name = 'eventos/crear_categoria.html'
+    success_url = reverse_lazy('eventos:lista_categorias')
+
+    def form_valid(self, form):
+        datos = {
+            'evento_id': form.cleaned_data['evento'].id,
+            'nombre': form.cleaned_data.get('nombre'),
+            'descripcion': form.cleaned_data.get('descripcion'),
+            'cupo_maximo': form.cleaned_data.get('cupo_maximo'),
+        }
+        try:
+            CategoriaService.crear(**datos)
+            messages.success(self.request, 'Categoría creada exitosamente.')
+            return redirect(self.success_url)
+        except ValidationError as e:
+            messages.error(self.request, str(e))
+            return self.form_invalid(form)
+
+
+class CategoriaDetailView(DetailView):
+    """Vista para ver el detalle de una categoría"""
+    model = Categoria
+    template_name = 'eventos/detalle_categoria.html'
+    context_object_name = 'categoria'
+
+    def get_object(self):
+        obj = CategoriaService.obtener_por_id(self.kwargs.get('pk'))
+        if not obj:
+            messages.error(self.request, 'Categoría no encontrada.')
+            return None
+        return obj
+
+
+class CategoriaUpdateView(UpdateView):
+    """Vista para actualizar una categoría"""
+    model = Categoria
+    form_class = CategoriaForm
+    template_name = 'eventos/crear_categoria.html'
+    success_url = reverse_lazy('eventos:lista_categorias')
+
+    def form_valid(self, form):
+        datos = {
+            'evento_id': form.cleaned_data['evento'].id,
+            'nombre': form.cleaned_data.get('nombre'),
+            'descripcion': form.cleaned_data.get('descripcion'),
+            'cupo_maximo': form.cleaned_data.get('cupo_maximo'),
+        }
+        try:
+            CategoriaService.actualizar(self.kwargs.get('pk'), **datos)
+            messages.success(self.request, 'Categoría actualizada exitosamente.')
+            return redirect(self.success_url)
+        except ValidationError as e:
+            messages.error(self.request, str(e))
+            return self.form_invalid(form)
+
+
+class CategoriaDeleteView(DeleteView):
+    """Vista para eliminar una categoría"""
+    model = Categoria
+    template_name = 'eventos/eliminar_categoria.html'
+    success_url = reverse_lazy('eventos:lista_categorias')
+
+    def form_valid(self, form):
+        try:
+            CategoriaService.eliminar(self.kwargs.get('pk'))
+            messages.success(self.request, 'Categoría eliminada exitosamente.')
         except ValidationError as e:
             messages.error(self.request, str(e))
         return redirect(self.success_url)
