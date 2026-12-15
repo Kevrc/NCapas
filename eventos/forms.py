@@ -1,7 +1,7 @@
 from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
-from .models import Deporte, Evento, Participante, Equipo, Sede, Categoria
+from .models import Deporte, Evento, Participante, Equipo, Sede, Categoria, Arbitro
 
 
 class DeporteForm(forms.ModelForm):
@@ -231,4 +231,24 @@ class CategoriaForm(forms.ModelForm):
             'nombre': 'Nombre',
             'descripcion': 'Descripción',
             'cupo_maximo': 'Cupo máximo'
+        }
+
+
+class ArbitroForm(forms.ModelForm):
+    """Formulario para crear y editar Árbitros"""
+
+    class Meta:
+        model = Arbitro
+        fields = ['nombre', 'apellido', 'licencia', 'telefono']
+        widgets = {
+            'nombre': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Nombre'}),
+            'apellido': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Apellido'}),
+            'licencia': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Número de licencia'}),
+            'telefono': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Teléfono (opcional)'})
+        }
+        labels = {
+            'nombre': 'Nombre',
+            'apellido': 'Apellido',
+            'licencia': 'Licencia',
+            'telefono': 'Teléfono'
         }
