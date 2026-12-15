@@ -86,7 +86,7 @@ class DeporteDeleteView(DeleteView):
     template_name = 'eventos/eliminar_deporte.html'
     success_url = reverse_lazy('eventos:lista_deportes')
 
-    def delete(self, request, *args, **kwargs):
+    def form_valid(self, form):
         try:
             deporte_id = self.kwargs.get('pk')
             DeporteService.eliminar(deporte_id)
@@ -190,7 +190,7 @@ class ParticipanteDeleteView(DeleteView):
     template_name = 'eventos/eliminar_participante.html'
     success_url = reverse_lazy('eventos:lista_participantes')
 
-    def delete(self, request, *args, **kwargs):
+    def form_valid(self, form):
         try:
             participante_id = self.kwargs.get('pk')
             ParticipanteService.eliminar(participante_id)
@@ -299,7 +299,7 @@ class EventoDeleteView(DeleteView):
     template_name = 'eventos/eliminar_evento.html'
     success_url = reverse_lazy('eventos:lista_eventos')
 
-    def delete(self, request, *args, **kwargs):
+    def form_valid(self, form):
         try:
             evento_id = self.kwargs.get('pk')
             EventoService.eliminar(evento_id)
