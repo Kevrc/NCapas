@@ -599,6 +599,7 @@ class ArbitroCreateView(CreateView):
             'apellido': form.cleaned_data.get('apellido'),
             'licencia': form.cleaned_data.get('licencia'),
             'telefono': form.cleaned_data.get('telefono'),
+            'email': form.cleaned_data.get('email'),
         }
         try:
             ArbitroService.crear(**datos)
@@ -636,6 +637,7 @@ class ArbitroUpdateView(UpdateView):
             'apellido': form.cleaned_data.get('apellido'),
             'licencia': form.cleaned_data.get('licencia'),
             'telefono': form.cleaned_data.get('telefono'),
+            'email': form.cleaned_data.get('email'),
         }
         try:
             ArbitroService.actualizar(self.kwargs.get('pk'), **datos)
