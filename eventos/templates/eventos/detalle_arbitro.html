@@ -1,0 +1,34 @@
+{% extends 'eventos/base.html' %}
+
+{% block title %}Detalle de Árbitro - Sistema de Eventos Deportivos{% endblock %}
+
+{% block content %}
+{% if arbitro %}
+<div class="row">
+    <div class="col-md-8">
+        <h1>{{ arbitro }}</h1>
+        <div class="card mt-4">
+            <div class="card-body">
+                <p><strong>Nombre:</strong> {{ arbitro.nombre|default:"-" }}</p>
+                <p><strong>Apellido:</strong> {{ arbitro.apellido|default:"-" }}</p>
+                <p><strong>Licencia:</strong> {{ arbitro.licencia|default:"-" }}</p>
+                <p><strong>Teléfono:</strong> {{ arbitro.telefono|default:"-" }}</p>
+                <p><strong>Fecha de Creación:</strong> {{ arbitro.fecha_creacion|date:"d/m/Y H:i" }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Acciones</h5>
+                <a href="{% url 'eventos:editar_arbitro' arbitro.pk %}" class="btn btn-warning w-100 mb-2">Editar</a>
+                <a href="{% url 'eventos:eliminar_arbitro' arbitro.pk %}" class="btn btn-danger w-100 mb-2">Eliminar</a>
+                <a href="{% url 'eventos:lista_arbitros' %}" class="btn btn-secondary w-100">Volver a Lista</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-warning">Árbitro no encontrado.</div>
+{% endif %}
+{% endblock %}
