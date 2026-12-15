@@ -847,6 +847,28 @@ Agregar en el menú de navegación:
 
 ---
 
+## Módulos implementados en este repositorio
+
+Además de Deporte, Participante y Evento, el repositorio incluye (cada uno con modelo → repositorio → servicio → formulario → vistas → plantillas, y pruebas en `eventos/tests.py`):
+
+| Módulo | Qué hace | Reglas de negocio (capa de servicio) |
+|--------|----------|--------------------------------------|
+| **Equipos / Clubes** | CRUD de equipos por deporte | Nombre único; el deporte debe existir |
+| **Sedes / Escenarios** | CRUD de sedes; un evento puede tener sede | Nombre único; capacidad > 0; no se borra una sede con eventos |
+| **Categorías por evento** | CRUD de categorías (Sub-18, Libre…) de un evento, con cupo opcional | Nombre único dentro del evento; cupo > 0 |
+| **Árbitros / Jueces** | CRUD de árbitros; se asignan a eventos desde el formulario del evento | Licencia única; los árbitros asignados deben existir |
+| **Inscripciones** | Inscribir un participante a un evento, con equipo y categoría opcionales | Sin duplicados; evento no pasado; el equipo debe ser del mismo deporte del evento; la categoría debe ser del evento y tener cupo |
+
+### Las tres capas como tres nodos
+
+Para la demostración del trabajo en equipo, cada integrante puede encargarse de una capa:
+
+- **Nodo 1 – Presentación**: `views.py`, `forms.py`, `urls.py`, `templates/`
+- **Nodo 2 – Lógica de negocio**: `services.py`
+- **Nodo 3 – Datos**: `models.py`, `repositories.py`, `migrations/`, PostgreSQL
+
+---
+
 ## Despliegue en Docker
 
 Docker permite ejecutar la aplicación en un contenedor aislado, facilitando el despliegue en cualquier entorno.
@@ -1020,6 +1042,9 @@ docker exec -it <container_id> python manage.py createsuperuser
 ```
 
 ### Acceder a la Aplicación
+
+`docker compose up` aplica las migraciones automáticamente y espera a que PostgreSQL esté listo.
+Si el puerto 8000 está ocupado, usa otro: `WEB_PORT=8010 docker compose up --build`.
 
 Una vez que los contenedores estén corriendo:
 
