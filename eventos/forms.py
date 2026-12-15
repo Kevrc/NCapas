@@ -243,18 +243,20 @@ class ArbitroForm(forms.ModelForm):
 
     class Meta:
         model = Arbitro
-        fields = ['nombre', 'apellido', 'licencia', 'telefono']
+        fields = ['nombre', 'apellido', 'licencia', 'telefono', 'email']
         widgets = {
             'nombre': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Nombre'}),
             'apellido': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Apellido'}),
             'licencia': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Número de licencia'}),
-            'telefono': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Teléfono (opcional)'})
+            'telefono': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Teléfono (opcional)'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'Correo electrónico (opcional)'})
         }
         labels = {
             'nombre': 'Nombre',
             'apellido': 'Apellido',
             'licencia': 'Licencia',
-            'telefono': 'Teléfono'
+            'telefono': 'Teléfono',
+            'email': 'Correo electrónico'
         }
 
 
