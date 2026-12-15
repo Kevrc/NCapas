@@ -35,6 +35,17 @@
 
 <div class="row mt-4">
     <div class="col-12">
+        <h3>Categorías ({{ evento.categorias.count }})</h3>
+        {% for categoria in evento.categorias.all %}
+            <a href="{% url 'eventos:detalle_categoria' categoria.pk %}" class="badge bg-secondary text-decoration-none">{{ categoria.nombre }}{% if categoria.cupo_maximo %} (cupo {{ categoria.cupo_maximo }}){% endif %}</a>
+        {% empty %}
+            <div class="alert alert-info">Este evento no tiene categorías. <a href="{% url 'eventos:crear_categoria' %}">Crear una</a></div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
         <h3>Participantes Inscritos ({{ participantes.count }})</h3>
         {% if participantes %}
         <div class="table-responsive">
