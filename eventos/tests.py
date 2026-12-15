@@ -1,9 +1,14 @@
+from datetime import timedelta
+
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
-from .models import Deporte, Equipo
-from .services import EquipoService
+from .models import Arbitro, Categoria, Deporte, Equipo, Evento, EventoParticipante, Participante, Sede
+from .services import (
+    ArbitroService, CategoriaService, EquipoService, EventoService, SedeService,
+)
 
 
 class EquipoServiceTests(TestCase):
@@ -56,3 +61,132 @@ class DeporteDeleteViewTests(TestCase):
         deporte = Deporte.objects.create(nombre="Tenis")
         self.client.post(reverse('eventos:eliminar_deporte', args=[deporte.pk]))
         self.assertFalse(Deporte.objects.exists())
+
+
+def crear_evento(deporte, dias=7, **extra):
+    return Evento.objects.create(
+        nombre="Copa", deporte=deporte, fecha=timezone.now() + timedelta(days=dias), lugar="Loja", **extra
+    )
+
+
+class SedeTests(TestCase):
+    def test_crud_y_regla_de_borrado(self):
+        r = self.client.post(reverse('eventos:crear_sede'), {
+            'nombre': 'Estadio Reina del Cisne', 'direccion': 'Av. Pío Jaramillo', 'ciudad': 'Loja', 'capacidad': 14000})
+        self.assertRedirects(r, reverse('eventos:lista_sedes'))
+        sede = Sede.objects.get()
+        self.assertContains(self.client.get(reverse('eventos:lista_sedes')), 'Reina del Cisne')
+        deporte = Deporte.objects.create(nombre="Fútbol")
+        evento = crear_evento(deporte, sede=sede)
+        with self.assertRaises(ValidationError):
+            SedeService.eliminar(sede.id)   # tiene eventos asignados
+        evento.delete()
+        SedeService.eliminar(sede.id)
+        self.assertFalse(Sede.objects.exists())
+
+    def test_rechaza_capacidad_cero_y_nombre_duplicado(self):
+        SedeService.crear(nombre="A", direccion="x", ciudad="y", capacidad=10)
+        with self.assertRaises(ValidationError):
+            SedeService.crear(nombre="A", direccion="x", ciudad="y", capacidad=10)
+        with self.assertRaises(ValidationError):
+            SedeService.crear(nombre="B", direccion="x", ciudad="y", capacidad=0)
+
+    def test_editar_evento_conserva_y_cambia_la_sede(self):
+        deporte = Deporte.objects.create(nombre="Fútbol")
+        sede = SedeService.crear(nombre="A", direccion="x", ciudad="y", capacidad=10)
+        evento = crear_evento(deporte, sede=sede)
+        EventoService.actualizar(evento.id, nombre="Copa 2")
+        self.assertEqual(Evento.objects.get().sede, sede)
+        EventoService.actualizar(evento.id, sede_id=None)
+        self.assertIsNone(Evento.objects.get().sede)
+
+
+class CategoriaTests(TestCase):
+    def setUp(self):
+        self.evento = crear_evento(Deporte.objects.create(nombre="Fútbol"))
+
+    def test_crea_y_evita_duplicado_en_el_mismo_evento(self):
+        CategoriaService.crear(evento_id=self.evento.id, nombre="Sub-18", descripcion=None, cupo_maximo=None)
+        with self.assertRaises(ValidationError):
+            CategoriaService.crear(evento_id=self.evento.id, nombre="Sub-18", descripcion=None, cupo_maximo=None)
+
+    def test_evento_inexistente(self):
+        with self.assertRaises(ValidationError):
+            CategoriaService.crear(evento_id=999, nombre="Libre", descripcion=None, cupo_maximo=None)
+
+    def test_vistas(self):
+        r = self.client.post(reverse('eventos:crear_categoria'),
+                             {'evento': self.evento.id, 'nombre': 'Libre', 'cupo_maximo': 5})
+        self.assertRedirects(r, reverse('eventos:lista_categorias'))
+        self.assertContains(self.client.get(reverse('eventos:detalle_evento', args=[self.evento.pk])), 'Libre')
+
+
+class ArbitroTests(TestCase):
+    def test_licencia_unica(self):
+        ArbitroService.crear(nombre="Ana", apellido="Paz", licencia="L-1", telefono=None)
+        with self.assertRaises(ValidationError):
+            ArbitroService.crear(nombre="Luis", apellido="Paz", licencia="L-1", telefono=None)
+
+    def test_asignacion_a_evento_por_formulario(self):
+        deporte = Deporte.objects.create(nombre="Fútbol")
+        arbitro = ArbitroService.crear(nombre="Ana", apellido="Paz", licencia="L-1", telefono=None)
+        fecha = (timezone.now() + timedelta(days=3)).strftime('%Y-%m-%dT%H:%M')
+        r = self.client.post(reverse('eventos:crear_evento'), {
+            'nombre': 'Final', 'deporte': deporte.id, 'fecha': fecha, 'lugar': 'Loja', 'arbitros': [arbitro.id]})
+        self.assertRedirects(r, reverse('eventos:lista_eventos'))
+        self.assertEqual(list(Evento.objects.get().arbitros.all()), [arbitro])
+        self.assertContains(self.client.get(reverse('eventos:detalle_evento', args=[Evento.objects.get().pk])), 'Ana Paz')
+
+    def test_arbitro_inexistente_en_evento(self):
+        deporte = Deporte.objects.create(nombre="Fútbol")
+        with self.assertRaises(ValidationError):
+            EventoService.crear("Final", deporte.id, timezone.now() + timedelta(days=1), "Loja", arbitro_ids=[999])
+
+
+class InscripcionTests(TestCase):
+    def setUp(self):
+        self.futbol = Deporte.objects.create(nombre="Fútbol")
+        self.tenis = Deporte.objects.create(nombre="Tenis")
+        self.evento = crear_evento(self.futbol)
+        self.persona = Participante.objects.create(nombre="Ana", apellido="Paz", email="a@x.com")
+        self.persona2 = Participante.objects.create(nombre="Luis", apellido="Paz", email="l@x.com")
+
+    def test_inscripcion_con_equipo_y_categoria(self):
+        equipo = Equipo.objects.create(nombre="LDU", deporte=self.futbol, ciudad="Quito")
+        cat = Categoria.objects.create(evento=self.evento, nombre="Libre")
+        r = self.client.post(reverse('eventos:crear_inscripcion'), {
+            'evento': self.evento.id, 'participante': self.persona.id, 'equipo': equipo.id, 'categoria': cat.id})
+        self.assertRedirects(r, reverse('eventos:lista_inscripciones'))
+        ins = EventoParticipante.objects.get()
+        self.assertTrue(ins.numero_inscripcion.startswith('INS-'))
+        self.assertContains(self.client.get(reverse('eventos:lista_inscripciones')), 'LDU')
+
+    def test_equipo_de_otro_deporte_es_rechazado(self):
+        equipo = Equipo.objects.create(nombre="Club Tenis", deporte=self.tenis, ciudad="Loja")
+        with self.assertRaises(ValidationError):
+            EventoService.inscribir_participante(self.evento.id, self.persona.id, equipo_id=equipo.id)
+
+    def test_categoria_de_otro_evento_es_rechazada(self):
+        otra = Categoria.objects.create(evento=crear_evento(self.futbol, 9), nombre="Libre")
+        with self.assertRaises(ValidationError):
+            EventoService.inscribir_participante(self.evento.id, self.persona.id, categoria_id=otra.id)
+
+    def test_cupo_de_categoria(self):
+        cat = Categoria.objects.create(evento=self.evento, nombre="Libre", cupo_maximo=1)
+        EventoService.inscribir_participante(self.evento.id, self.persona.id, categoria_id=cat.id)
+        with self.assertRaises(ValidationError):
+            EventoService.inscribir_participante(self.evento.id, self.persona2.id, categoria_id=cat.id)
+
+    def test_no_permite_duplicados_ni_eventos_pasados(self):
+        EventoService.inscribir_participante(self.evento.id, self.persona.id)
+        with self.assertRaises(ValidationError):
+            EventoService.inscribir_participante(self.evento.id, self.persona.id)
+        pasado = crear_evento(self.futbol, dias=-2)
+        with self.assertRaises(ValidationError):
+            EventoService.inscribir_participante(pasado.id, self.persona.id)
+
+    def test_cancelar_inscripcion(self):
+        EventoService.inscribir_participante(self.evento.id, self.persona.id)
+        ins = EventoParticipante.objects.get()
+        self.client.post(reverse('eventos:eliminar_inscripcion', args=[ins.pk]))
+        self.assertFalse(EventoParticipante.objects.exists())
