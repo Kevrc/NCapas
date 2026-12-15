@@ -20,37 +20,33 @@ cd NCapas
 git checkout nodo1-presentacion   # nodo2-negocio  |  nodo3-datos
 ```
 
-## 2. Ejemplo de tarea para la demo: campo `email` en Árbitro
+## 2. Qué hace cada nodo (ya está preparado)
 
-Un cambio pequeño que obliga a tocar las tres capas, una por nodo:
+El ejemplo de la demo es el campo **email de Árbitro**. Ya está implementado, un commit por capa, y las tres ramas
+(`nodo1-presentacion`, `nodo2-negocio`, `nodo3-datos`) contienen el proyecto completo y funcionando.
+Cada integrante solo cambia a su rama, levanta Docker y muestra **su** commit:
 
-| Orden | Nodo | Qué hace |
-|-------|------|----------|
-| 1 | 3 – Datos | En `models.py` agrega `email = models.EmailField(blank=True, null=True)` a `Arbitro`; luego `python manage.py makemigrations`. Commit y push. |
-| 2 | 2 – Negocio | En `ArbitroService._validar` normaliza el email (`strip().lower()`) y rechaza duplicados con `ArbitroRepository.exists(excluir_id, email=...)`. Commit y push. |
-| 3 | 1 – Presentación | Agrega `email` a `fields`, `widgets` y `labels` de `ArbitroForm`, y al formulario y a la lista de árbitros. Commit y push. |
-
-Cada quien hace sus commits en su máquina y los sube a su rama:
-
-```bash
-git add <archivos de tu capa>
-git commit -m "feat(arbitro): <lo que hiciste en tu capa>"
-git push origin <tu-rama>
-```
-
-## 3. Integración (un integrante, p. ej. el del nodo 1)
-
-Se integra de abajo hacia arriba: datos → negocio → presentación.
+| Nodo | Capa | Commit que debe mostrar | Qué se ve funcionando |
+|------|------|-------------------------|-----------------------|
+| 3 | Datos | `feat(arbitro): campo email en el modelo, migración y admin` | En el admin de Django y en la base de datos aparece la columna `email` |
+| 2 | Negocio | `feat(arbitro): normalizar el email y rechazar correos duplicados` | Crear dos árbitros con el mismo correo (o en mayúsculas) da error |
+| 1 | Presentación | `feat(arbitro): campo email en ArbitroForm...` y `...mostrar el email en el formulario, la lista y el detalle` | El formulario, la lista y el detalle de árbitros muestran el correo |
 
 ```bash
-git checkout main && git pull
-git merge nodo3-datos
-git merge nodo2-negocio
-git merge nodo1-presentacion
-git push origin main
+git log --oneline -4                       # se ven los 4 commits del email
+git show <hash-de-tu-commit> --stat        # los archivos de TU capa
 ```
 
-## 4. Ejecutar el proyecto en Docker
+## 3. Levantar el proyecto en cada nodo
+
+```bash
+git fetch && git checkout <tu-rama> && git pull
+docker compose up --build
+```
+
+Abre http://localhost:8000/arbitros/crear/ y prueba el correo.
+
+## 4. Ejecutar el proyecto en Docker (detalles)
 
 ```bash
 docker compose up --build            # http://localhost:8000
@@ -67,7 +63,7 @@ docker compose exec web python manage.py test
 
 ## 5. Guion sugerido para el video de 2 min
 
-1. (Cada integrante, ~20 s) muestra su máquina, su rama y los archivos de su capa.
-2. Cada uno hace su commit y push (se ve en GitHub cada rama con su commit).
-3. El integrante 1 hace el merge de las tres ramas.
-4. `docker compose up --build` y se muestra el campo nuevo funcionando en el formulario de árbitros.
+1. (Cada integrante, ~30 s) en su máquina: `git checkout <su-rama>`, muestra los archivos de su capa y su commit del email (`git show --stat`).
+2. `docker compose up --build` (se ven las migraciones aplicándose).
+3. Abrir `/arbitros/crear/`, crear un árbitro con correo y mostrarlo en la lista y el detalle.
+4. Intentar repetir el correo y mostrar el error de la capa de negocio.
