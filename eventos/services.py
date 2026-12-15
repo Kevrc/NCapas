@@ -2,7 +2,10 @@ from typing import Optional, List
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from .models import Deporte, Evento, Participante
-from .repositories import SIN_CAMBIO, SedeRepository, ArbitroRepository, CategoriaRepository, DeporteRepository, EventoRepository, ParticipanteRepository, EquipoRepository, SedeRepository, CategoriaRepository, ArbitroRepository
+from .repositories import (
+    SIN_CAMBIO, DeporteRepository, EventoRepository, ParticipanteRepository,
+    EquipoRepository, SedeRepository, CategoriaRepository, ArbitroRepository,
+)
 
 
 class DeporteService:
