@@ -2,7 +2,7 @@ from typing import Optional, List
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from .models import Deporte, Evento, Participante
-from .repositories import DeporteRepository, EventoRepository, ParticipanteRepository, EquipoRepository
+from .repositories import DeporteRepository, EventoRepository, ParticipanteRepository, EquipoRepository, SedeRepository
 
 
 class DeporteService:
@@ -384,3 +384,56 @@ class EquipoService:
         if not EquipoRepository.get_by_id(equipo_id):
             raise ValidationError(f"No se encontró el equipo con ID {equipo_id}")
         return EquipoRepository.delete(equipo_id)
+
+
+class SedeService:
+    """Servicio con lógica de negocio para Sede"""
+
+    @staticmethod
+    def obtener_todos():
+        return SedeRepository.get_all()
+
+    @staticmethod
+    def obtener_por_id(sede_id: int):
+        return SedeRepository.get_by_id(sede_id)
+
+    @staticmethod
+    def _validar(datos: dict, excluir_id: Optional[int] = None) -> dict:
+        """Normaliza y valida las reglas de negocio; devuelve los datos limpios"""
+        datos = dict(datos)
+        datos['nombre'] = (datos.get('nombre') or '').strip()
+        if not datos['nombre']:
+            raise ValidationError("Nombre es obligatoria")
+        datos['direccion'] = (datos.get('direccion') or '').strip()
+        if not datos['direccion']:
+            raise ValidationError("Dirección es obligatoria")
+        datos['ciudad'] = (datos.get('ciudad') or '').strip()
+        if not datos['ciudad']:
+            raise ValidationError("Ciudad es obligatoria")
+        if datos.get('capacidad') is not None and datos['capacidad'] <= 0:
+            raise ValidationError("Capacidad debe ser mayor que cero")
+        if SedeRepository.exists(excluir_id, nombre=datos['nombre']):
+            raise ValidationError("Ya existe una sede con esos datos (nombre)")
+        return datos
+
+    @staticmethod
+    def crear(**datos):
+        """Crear con validaciones de negocio"""
+        return SedeRepository.create(**SedeService._validar(datos))
+
+    @staticmethod
+    def actualizar(sede_id: int, **datos):
+        """Actualizar con validaciones de negocio"""
+        instancia = SedeRepository.get_by_id(sede_id)
+        if not instancia:
+            raise ValidationError(f"No se encontró sede con ID {sede_id}")
+        return SedeRepository.update(instancia, **SedeService._validar(datos, excluir_id=sede_id))
+
+    @staticmethod
+    def eliminar(sede_id: int) -> bool:
+        """Eliminar con validaciones de negocio"""
+        if not SedeRepository.get_by_id(sede_id):
+            raise ValidationError(f"No se encontró sede con ID {sede_id}")
+        if Evento.objects.filter(sede_id=sede_id).exists():
+            raise ValidationError("No se puede eliminar la sede porque tiene eventos asignados")
+        return SedeRepository.delete(sede_id)

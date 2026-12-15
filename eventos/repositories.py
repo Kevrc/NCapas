@@ -1,6 +1,6 @@
 from typing import List, Optional
 from django.db.models import QuerySet
-from .models import Deporte, Evento, Participante, EventoParticipante, Equipo
+from .models import Deporte, Evento, Participante, EventoParticipante, Equipo, Sede
 
 
 class DeporteRepository:
@@ -262,3 +262,44 @@ class EquipoRepository:
         """Eliminar un equipo por su ID"""
         deleted, _ = Equipo.objects.filter(pk=equipo_id).delete()
         return deleted > 0
+
+
+class SedeRepository:
+    """Repositorio para operaciones de acceso a datos de Sede"""
+
+    @staticmethod
+    def get_all() -> QuerySet[Sede]:
+        """Obtener todos"""
+        return Sede.objects.all()
+
+    @staticmethod
+    def get_by_id(sede_id: int) -> Optional[Sede]:
+        """Obtener por ID"""
+        try:
+            return Sede.objects.get(pk=sede_id)
+        except Sede.DoesNotExist:
+            return None
+
+    @staticmethod
+    def exists(excluir_id: Optional[int] = None, **filtros) -> bool:
+        """Indica si ya existe un registro con esos valores"""
+        return Sede.objects.filter(**filtros).exclude(pk=excluir_id).exists()
+
+    @staticmethod
+    def create(**datos) -> Sede:
+        """Crear un registro"""
+        return Sede.objects.create(**datos)
+
+    @staticmethod
+    def update(instancia: Sede, **datos) -> Sede:
+        """Actualizar un registro"""
+        for campo, valor in datos.items():
+            setattr(instancia, campo, valor)
+        instancia.save()
+        return instancia
+
+    @staticmethod
+    def delete(sede_id: int) -> bool:
+        """Eliminar por ID"""
+        eliminados, _ = Sede.objects.filter(pk=sede_id).delete()
+        return eliminados > 0
