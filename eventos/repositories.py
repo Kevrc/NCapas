@@ -1,6 +1,6 @@
 from typing import List, Optional
 from django.db.models import QuerySet
-from .models import Deporte, Evento, Participante, EventoParticipante, Equipo, Sede, Categoria
+from .models import Deporte, Evento, Participante, EventoParticipante, Equipo, Sede, Categoria, Arbitro
 
 
 # Marca "no modificar este campo" en las actualizaciones parciales
@@ -352,4 +352,45 @@ class CategoriaRepository:
     def delete(categoria_id: int) -> bool:
         """Eliminar por ID"""
         eliminados, _ = Categoria.objects.filter(pk=categoria_id).delete()
+        return eliminados > 0
+
+
+class ArbitroRepository:
+    """Repositorio para operaciones de acceso a datos de Arbitro"""
+
+    @staticmethod
+    def get_all() -> QuerySet[Arbitro]:
+        """Obtener todos"""
+        return Arbitro.objects.all()
+
+    @staticmethod
+    def get_by_id(arbitro_id: int) -> Optional[Arbitro]:
+        """Obtener por ID"""
+        try:
+            return Arbitro.objects.get(pk=arbitro_id)
+        except Arbitro.DoesNotExist:
+            return None
+
+    @staticmethod
+    def exists(excluir_id: Optional[int] = None, **filtros) -> bool:
+        """Indica si ya existe un registro con esos valores"""
+        return Arbitro.objects.filter(**filtros).exclude(pk=excluir_id).exists()
+
+    @staticmethod
+    def create(**datos) -> Arbitro:
+        """Crear un registro"""
+        return Arbitro.objects.create(**datos)
+
+    @staticmethod
+    def update(instancia: Arbitro, **datos) -> Arbitro:
+        """Actualizar un registro"""
+        for campo, valor in datos.items():
+            setattr(instancia, campo, valor)
+        instancia.save()
+        return instancia
+
+    @staticmethod
+    def delete(arbitro_id: int) -> bool:
+        """Eliminar por ID"""
+        eliminados, _ = Arbitro.objects.filter(pk=arbitro_id).delete()
         return eliminados > 0

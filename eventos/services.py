@@ -2,7 +2,7 @@ from typing import Optional, List
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from .models import Deporte, Evento, Participante
-from .repositories import SIN_CAMBIO, SedeRepository, DeporteRepository, EventoRepository, ParticipanteRepository, EquipoRepository, SedeRepository, CategoriaRepository
+from .repositories import SIN_CAMBIO, SedeRepository, DeporteRepository, EventoRepository, ParticipanteRepository, EquipoRepository, SedeRepository, CategoriaRepository, ArbitroRepository
 
 
 class DeporteService:
@@ -499,3 +499,53 @@ class CategoriaService:
         if not CategoriaRepository.get_by_id(categoria_id):
             raise ValidationError(f"No se encontró categoría con ID {categoria_id}")
         return CategoriaRepository.delete(categoria_id)
+
+
+class ArbitroService:
+    """Servicio con lógica de negocio para Arbitro"""
+
+    @staticmethod
+    def obtener_todos():
+        return ArbitroRepository.get_all()
+
+    @staticmethod
+    def obtener_por_id(arbitro_id: int):
+        return ArbitroRepository.get_by_id(arbitro_id)
+
+    @staticmethod
+    def _validar(datos: dict, excluir_id: Optional[int] = None) -> dict:
+        """Normaliza y valida las reglas de negocio; devuelve los datos limpios"""
+        datos = dict(datos)
+        datos['nombre'] = (datos.get('nombre') or '').strip()
+        if not datos['nombre']:
+            raise ValidationError("Nombre es obligatorio")
+        datos['apellido'] = (datos.get('apellido') or '').strip()
+        if not datos['apellido']:
+            raise ValidationError("Apellido es obligatorio")
+        datos['licencia'] = (datos.get('licencia') or '').strip()
+        if not datos['licencia']:
+            raise ValidationError("Licencia es obligatorio")
+        datos['telefono'] = (datos.get('telefono') or '').strip() or None
+        if ArbitroRepository.exists(excluir_id, licencia=datos['licencia']):
+            raise ValidationError("Ya existe un árbitro con esos datos (licencia)")
+        return datos
+
+    @staticmethod
+    def crear(**datos):
+        """Crear con validaciones de negocio"""
+        return ArbitroRepository.create(**ArbitroService._validar(datos))
+
+    @staticmethod
+    def actualizar(arbitro_id: int, **datos):
+        """Actualizar con validaciones de negocio"""
+        instancia = ArbitroRepository.get_by_id(arbitro_id)
+        if not instancia:
+            raise ValidationError(f"No se encontró árbitro con ID {arbitro_id}")
+        return ArbitroRepository.update(instancia, **ArbitroService._validar(datos, excluir_id=arbitro_id))
+
+    @staticmethod
+    def eliminar(arbitro_id: int) -> bool:
+        """Eliminar con validaciones de negocio"""
+        if not ArbitroRepository.get_by_id(arbitro_id):
+            raise ValidationError(f"No se encontró árbitro con ID {arbitro_id}")
+        return ArbitroRepository.delete(arbitro_id)
