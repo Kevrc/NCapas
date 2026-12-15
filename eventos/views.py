@@ -232,7 +232,8 @@ class EventoCreateView(CreateView):
                 deporte_id=deporte_id,
                 fecha=fecha,
                 lugar=lugar,
-                descripcion=descripcion
+                descripcion=descripcion,
+                sede_id=form.cleaned_data['sede'].id if form.cleaned_data.get('sede') else None
             )
             messages.success(self.request, f'Evento "{nombre}" creado exitosamente.')
             return redirect(self.success_url)
@@ -284,7 +285,8 @@ class EventoUpdateView(UpdateView):
                 deporte_id=deporte_id,
                 fecha=fecha,
                 lugar=lugar,
-                descripcion=descripcion
+                descripcion=descripcion,
+                sede_id=form.cleaned_data['sede'].id if form.cleaned_data.get('sede') else None
             )
             messages.success(self.request, 'Evento actualizado exitosamente.')
             return redirect(self.success_url)

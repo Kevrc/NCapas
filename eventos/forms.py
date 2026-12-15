@@ -94,7 +94,7 @@ class EventoForm(forms.ModelForm):
 
     class Meta:
         model = Evento
-        fields = ['nombre', 'deporte', 'fecha', 'lugar', 'descripcion']
+        fields = ['nombre', 'deporte', 'fecha', 'lugar', 'sede', 'descripcion']
         widgets = {
             'nombre': forms.TextInput(attrs={
                 'class': 'form-control',
@@ -111,6 +111,7 @@ class EventoForm(forms.ModelForm):
                 'class': 'form-control',
                 'placeholder': 'Ingrese el lugar del evento'
             }),
+            'sede': forms.Select(attrs={'class': 'form-control'}),
             'descripcion': forms.Textarea(attrs={
                 'class': 'form-control',
                 'rows': 4,
@@ -122,12 +123,15 @@ class EventoForm(forms.ModelForm):
             'deporte': 'Deporte',
             'fecha': 'Fecha y Hora',
             'lugar': 'Lugar',
+            'sede': 'Sede / Escenario',
             'descripcion': 'Descripción'
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['deporte'].queryset = Deporte.objects.all().order_by('nombre')
+        self.fields['sede'].queryset = Sede.objects.all().order_by('nombre')
+        self.fields['sede'].empty_label = '— Sin sede —'
 
     def clean_nombre(self):
         nombre = self.cleaned_data.get('nombre')

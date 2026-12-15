@@ -3,6 +3,10 @@ from django.db.models import QuerySet
 from .models import Deporte, Evento, Participante, EventoParticipante, Equipo, Sede
 
 
+# Marca "no modificar este campo" en las actualizaciones parciales
+SIN_CAMBIO = object()
+
+
 class DeporteRepository:
     """Repositorio para operaciones de acceso a datos de Deporte"""
 
@@ -119,13 +123,13 @@ class EventoRepository:
     @staticmethod
     def get_all() -> QuerySet[Evento]:
         """Obtener todos los eventos"""
-        return Evento.objects.select_related('deporte').prefetch_related('participantes').all()
+        return Evento.objects.select_related('deporte', 'sede').prefetch_related('participantes').all()
 
     @staticmethod
     def get_by_id(evento_id: int) -> Optional[Evento]:
         """Obtener un evento por su ID"""
         try:
-            return Evento.objects.select_related('deporte').prefetch_related('participantes').get(pk=evento_id)
+            return Evento.objects.select_related('deporte', 'sede').prefetch_related('participantes').get(pk=evento_id)
         except Evento.DoesNotExist:
             return None
 
@@ -147,20 +151,25 @@ class EventoRepository:
         return Evento.objects.filter(fecha__lt=timezone.now()).select_related('deporte')
 
     @staticmethod
-    def create(nombre: str, deporte_id: int, fecha, lugar: str, descripcion: str = None) -> Evento:
+    def create(nombre: str, deporte_id: int, fecha, lugar: str, descripcion: str = None,
+               sede_id: int = None) -> Evento:
         """Crear un nuevo evento"""
         return Evento.objects.create(
             nombre=nombre,
             deporte_id=deporte_id,
             fecha=fecha,
             lugar=lugar,
-            descripcion=descripcion
+            descripcion=descripcion,
+            sede_id=sede_id
         )
 
     @staticmethod
     def update(evento: Evento, nombre: str = None, deporte_id: int = None,
-               fecha=None, lugar: str = None, descripcion: str = None) -> Evento:
+               fecha=None, lugar: str = None, descripcion: str = None,
+               sede_id=SIN_CAMBIO) -> Evento:
         """Actualizar un evento existente"""
+        if sede_id is not SIN_CAMBIO:
+            evento.sede_id = sede_id
         if nombre:
             evento.nombre = nombre
         if deporte_id:

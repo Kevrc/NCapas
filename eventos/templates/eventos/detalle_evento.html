@@ -13,6 +13,9 @@
                 <p><strong>Deporte:</strong> {{ evento.deporte.nombre }}</p>
                 <p><strong>Fecha:</strong> {{ evento.fecha|date:"d/m/Y H:i" }}</p>
                 <p><strong>Lugar:</strong> {{ evento.lugar }}</p>
+                <p><strong>Sede:</strong>
+                    {% if evento.sede %}<a href="{% url 'eventos:detalle_sede' evento.sede.pk %}">{{ evento.sede.nombre }}</a> ({{ evento.sede.ciudad }}, capacidad {{ evento.sede.capacidad }}){% else %}Sin sede asignada{% endif %}
+                </p>
                 <p><strong>Descripción:</strong> {{ evento.descripcion|default:"Sin descripción" }}</p>
                 <p><strong>Fecha de Creación:</strong> {{ evento.fecha_creacion|date:"d/m/Y H:i" }}</p>
             </div>

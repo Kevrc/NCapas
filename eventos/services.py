@@ -2,7 +2,7 @@ from typing import Optional, List
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from .models import Deporte, Evento, Participante
-from .repositories import DeporteRepository, EventoRepository, ParticipanteRepository, EquipoRepository, SedeRepository
+from .repositories import SIN_CAMBIO, SedeRepository, DeporteRepository, EventoRepository, ParticipanteRepository, EquipoRepository, SedeRepository
 
 
 class DeporteService:
@@ -195,8 +195,10 @@ class EventoService:
         return EventoRepository.get_by_deporte(deporte_id)
 
     @staticmethod
-    def crear(nombre: str, deporte_id: int, fecha, lugar: str, descripcion: str = None) -> Evento:
+    def crear(nombre: str, deporte_id: int, fecha, lugar: str, descripcion: str = None,
+              sede_id: int = None) -> Evento:
         """Crear un nuevo evento con validaciones de negocio"""
+        EventoService._validar_sede(sede_id)
         # Validar campos obligatorios
         if not nombre or not nombre.strip():
             raise ValidationError("El nombre del evento es obligatorio")
@@ -217,12 +219,20 @@ class EventoService:
             deporte_id=deporte_id,
             fecha=fecha,
             lugar=lugar.strip(),
-            descripcion=descripcion
+            descripcion=descripcion,
+            sede_id=sede_id
         )
 
     @staticmethod
+    def _validar_sede(sede_id):
+        """La sede es opcional, pero si se indica debe existir"""
+        if sede_id is not None and not SedeRepository.get_by_id(sede_id):
+            raise ValidationError(f"No se encontró la sede con ID {sede_id}")
+
+    @staticmethod
     def actualizar(evento_id: int, nombre: str = None, deporte_id: int = None,
-                   fecha=None, lugar: str = None, descripcion: str = None) -> Evento:
+                   fecha=None, lugar: str = None, descripcion: str = None,
+                   sede_id=SIN_CAMBIO) -> Evento:
         """Actualizar un evento existente con validaciones"""
         evento = EventoRepository.get_by_id(evento_id)
         if not evento:
@@ -252,13 +262,17 @@ class EventoService:
         if fecha and fecha < timezone.now():
             raise ValidationError("No se puede cambiar la fecha del evento al pasado")
 
+        if sede_id is not SIN_CAMBIO:
+            EventoService._validar_sede(sede_id)
+
         return EventoRepository.update(
             evento,
             nombre=nombre,
             deporte_id=deporte_id,
             fecha=fecha,
             lugar=lugar,
-            descripcion=descripcion
+            descripcion=descripcion,
+            sede_id=sede_id
         )
 
     @staticmethod
