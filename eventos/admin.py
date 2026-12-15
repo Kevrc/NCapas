@@ -30,7 +30,7 @@ class EventoAdmin(admin.ModelAdmin):
 
 @admin.register(EventoParticipante)
 class EventoParticipanteAdmin(admin.ModelAdmin):
-    list_display = ('id', 'evento', 'participante', 'fecha_inscripcion', 'numero_inscripcion')
+    list_display = ('id', 'evento', 'participante', 'equipo', 'categoria', 'fecha_inscripcion', 'numero_inscripcion')
     list_filter = ('fecha_inscripcion', 'evento')
     search_fields = ('evento__nombre', 'participante__nombre', 'participante__apellido', 'numero_inscripcion')
     ordering = ('-fecha_inscripcion',)

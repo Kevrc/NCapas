@@ -88,6 +88,22 @@ class EventoParticipante(models.Model):
     participante = models.ForeignKey(Participante, on_delete=models.CASCADE, verbose_name="Participante")
     fecha_inscripcion = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Inscripción")
     numero_inscripcion = models.CharField(max_length=50, blank=True, null=True, verbose_name="Número de Inscripción")
+    equipo = models.ForeignKey(
+        'Equipo',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='inscripciones',
+        verbose_name="Equipo"
+    )
+    categoria = models.ForeignKey(
+        'Categoria',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='inscripciones',
+        verbose_name="Categoría"
+    )
 
     class Meta:
         verbose_name = "Inscripción"
