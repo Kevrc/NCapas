@@ -233,7 +233,8 @@ class EventoCreateView(CreateView):
                 fecha=fecha,
                 lugar=lugar,
                 descripcion=descripcion,
-                sede_id=form.cleaned_data['sede'].id if form.cleaned_data.get('sede') else None
+                sede_id=form.cleaned_data['sede'].id if form.cleaned_data.get('sede') else None,
+                arbitro_ids=[a.id for a in form.cleaned_data.get('arbitros', [])]
             )
             messages.success(self.request, f'Evento "{nombre}" creado exitosamente.')
             return redirect(self.success_url)
@@ -286,7 +287,8 @@ class EventoUpdateView(UpdateView):
                 fecha=fecha,
                 lugar=lugar,
                 descripcion=descripcion,
-                sede_id=form.cleaned_data['sede'].id if form.cleaned_data.get('sede') else None
+                sede_id=form.cleaned_data['sede'].id if form.cleaned_data.get('sede') else None,
+                arbitro_ids=[a.id for a in form.cleaned_data.get('arbitros', [])]
             )
             messages.success(self.request, 'Evento actualizado exitosamente.')
             return redirect(self.success_url)

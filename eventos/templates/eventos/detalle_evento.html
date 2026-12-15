@@ -16,6 +16,9 @@
                 <p><strong>Sede:</strong>
                     {% if evento.sede %}<a href="{% url 'eventos:detalle_sede' evento.sede.pk %}">{{ evento.sede.nombre }}</a> ({{ evento.sede.ciudad }}, capacidad {{ evento.sede.capacidad }}){% else %}Sin sede asignada{% endif %}
                 </p>
+                <p><strong>Árbitros / Jueces:</strong>
+                    {% for arbitro in evento.arbitros.all %}<a href="{% url 'eventos:detalle_arbitro' arbitro.pk %}">{{ arbitro }}</a>{% if not forloop.last %}, {% endif %}{% empty %}Sin árbitros asignados{% endfor %}
+                </p>
                 <p><strong>Descripción:</strong> {{ evento.descripcion|default:"Sin descripción" }}</p>
                 <p><strong>Fecha de Creación:</strong> {{ evento.fecha_creacion|date:"d/m/Y H:i" }}</p>
             </div>

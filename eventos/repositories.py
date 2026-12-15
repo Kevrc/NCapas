@@ -123,13 +123,13 @@ class EventoRepository:
     @staticmethod
     def get_all() -> QuerySet[Evento]:
         """Obtener todos los eventos"""
-        return Evento.objects.select_related('deporte', 'sede').prefetch_related('participantes').all()
+        return Evento.objects.select_related('deporte', 'sede').prefetch_related('participantes', 'arbitros').all()
 
     @staticmethod
     def get_by_id(evento_id: int) -> Optional[Evento]:
         """Obtener un evento por su ID"""
         try:
-            return Evento.objects.select_related('deporte', 'sede').prefetch_related('participantes').get(pk=evento_id)
+            return Evento.objects.select_related('deporte', 'sede').prefetch_related('participantes', 'arbitros').get(pk=evento_id)
         except Evento.DoesNotExist:
             return None
 
@@ -152,9 +152,9 @@ class EventoRepository:
 
     @staticmethod
     def create(nombre: str, deporte_id: int, fecha, lugar: str, descripcion: str = None,
-               sede_id: int = None) -> Evento:
+               sede_id: int = None, arbitro_ids=None) -> Evento:
         """Crear un nuevo evento"""
-        return Evento.objects.create(
+        evento = Evento.objects.create(
             nombre=nombre,
             deporte_id=deporte_id,
             fecha=fecha,
@@ -162,12 +162,17 @@ class EventoRepository:
             descripcion=descripcion,
             sede_id=sede_id
         )
+        if arbitro_ids:
+            evento.arbitros.set(arbitro_ids)
+        return evento
 
     @staticmethod
     def update(evento: Evento, nombre: str = None, deporte_id: int = None,
                fecha=None, lugar: str = None, descripcion: str = None,
-               sede_id=SIN_CAMBIO) -> Evento:
+               sede_id=SIN_CAMBIO, arbitro_ids=SIN_CAMBIO) -> Evento:
         """Actualizar un evento existente"""
+        if arbitro_ids is not SIN_CAMBIO:
+            evento.arbitros.set(arbitro_ids or [])
         if sede_id is not SIN_CAMBIO:
             evento.sede_id = sede_id
         if nombre:

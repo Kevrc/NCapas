@@ -2,7 +2,7 @@ from typing import Optional, List
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from .models import Deporte, Evento, Participante
-from .repositories import SIN_CAMBIO, SedeRepository, DeporteRepository, EventoRepository, ParticipanteRepository, EquipoRepository, SedeRepository, CategoriaRepository, ArbitroRepository
+from .repositories import SIN_CAMBIO, SedeRepository, ArbitroRepository, DeporteRepository, EventoRepository, ParticipanteRepository, EquipoRepository, SedeRepository, CategoriaRepository, ArbitroRepository
 
 
 class DeporteService:
@@ -196,9 +196,10 @@ class EventoService:
 
     @staticmethod
     def crear(nombre: str, deporte_id: int, fecha, lugar: str, descripcion: str = None,
-              sede_id: int = None) -> Evento:
+              sede_id: int = None, arbitro_ids=None) -> Evento:
         """Crear un nuevo evento con validaciones de negocio"""
         EventoService._validar_sede(sede_id)
+        EventoService._validar_arbitros(arbitro_ids)
         # Validar campos obligatorios
         if not nombre or not nombre.strip():
             raise ValidationError("El nombre del evento es obligatorio")
@@ -220,8 +221,16 @@ class EventoService:
             fecha=fecha,
             lugar=lugar.strip(),
             descripcion=descripcion,
-            sede_id=sede_id
+            sede_id=sede_id,
+            arbitro_ids=arbitro_ids
         )
+
+    @staticmethod
+    def _validar_arbitros(arbitro_ids):
+        """Los árbitros son opcionales, pero todos los indicados deben existir"""
+        for arbitro_id in arbitro_ids or []:
+            if not ArbitroRepository.get_by_id(arbitro_id):
+                raise ValidationError(f"No se encontró el árbitro con ID {arbitro_id}")
 
     @staticmethod
     def _validar_sede(sede_id):
@@ -232,7 +241,7 @@ class EventoService:
     @staticmethod
     def actualizar(evento_id: int, nombre: str = None, deporte_id: int = None,
                    fecha=None, lugar: str = None, descripcion: str = None,
-                   sede_id=SIN_CAMBIO) -> Evento:
+                   sede_id=SIN_CAMBIO, arbitro_ids=SIN_CAMBIO) -> Evento:
         """Actualizar un evento existente con validaciones"""
         evento = EventoRepository.get_by_id(evento_id)
         if not evento:
@@ -264,6 +273,8 @@ class EventoService:
 
         if sede_id is not SIN_CAMBIO:
             EventoService._validar_sede(sede_id)
+        if arbitro_ids is not SIN_CAMBIO:
+            EventoService._validar_arbitros(arbitro_ids)
 
         return EventoRepository.update(
             evento,
@@ -272,7 +283,8 @@ class EventoService:
             fecha=fecha,
             lugar=lugar,
             descripcion=descripcion,
-            sede_id=sede_id
+            sede_id=sede_id,
+            arbitro_ids=arbitro_ids
         )
 
     @staticmethod

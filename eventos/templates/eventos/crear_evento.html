@@ -44,6 +44,13 @@
                 {% endif %}
             </div>
             <div class="mb-3">
+                <label for="{{ form.arbitros.id_for_label }}" class="form-label">{{ form.arbitros.label }}</label>
+                {{ form.arbitros }}
+                {% if form.arbitros.errors %}
+                    <div class="text-danger">{{ form.arbitros.errors }}</div>
+                {% endif %}
+            </div>
+            <div class="mb-3">
                 <label for="{{ form.descripcion.id_for_label }}" class="form-label">{{ form.descripcion.label }}</label>
                 {{ form.descripcion }}
                 {% if form.descripcion.errors %}
