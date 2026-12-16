@@ -863,9 +863,9 @@ Además de Deporte, Participante y Evento, el repositorio incluye (cada uno con 
 
 Para la demostración del trabajo en equipo, cada integrante puede encargarse de una capa:
 
-- **Nodo 1 – Presentación**: `views.py`, `forms.py`, `urls.py`, `templates/`
-- **Nodo 2 – Lógica de negocio**: `services.py`
-- **Nodo 3 – Datos**: `models.py`, `repositories.py`, `migrations/`, PostgreSQL
+- **Nodo 1 – Presentación (Kevin Robles)**: `views.py`, `forms.py`, `urls.py`, `templates/`
+- **Nodo 2 – Lógica de negocio (Carlos Espinoza)**: `services.py`
+- **Nodo 3 – Datos (Jeimy Torres)**: `models.py`, `repositories.py`, `migrations/`, PostgreSQL
 
 ---
 

@@ -5,9 +5,9 @@ Al final se integran las ramas y se ejecuta el proyecto en Docker.
 
 | Nodo | Integrante | Capa | Rama | Archivos que le pertenecen |
 |------|-----------|------|------|----------------------------|
-| 1 | _(nombre)_ | Presentación | `nodo1-presentacion` | `eventos/views.py`, `eventos/forms.py`, `eventos/urls.py`, `eventos/templates/` |
-| 2 | _(nombre)_ | Lógica de negocio | `nodo2-negocio` | `eventos/services.py` |
-| 3 | _(nombre)_ | Acceso a datos | `nodo3-datos` | `eventos/models.py`, `eventos/repositories.py`, `eventos/migrations/`, `eventos/admin.py` |
+| 1 | Kevin Robles | Presentación | `nodo1-presentacion` | `eventos/views.py`, `eventos/forms.py`, `eventos/urls.py`, `eventos/templates/` |
+| 2 | Carlos Espinoza | Lógica de negocio | `nodo2-negocio` | `eventos/services.py` |
+| 3 | Jeimy Torres | Acceso a datos | `nodo3-datos` | `eventos/models.py`, `eventos/repositories.py`, `eventos/migrations/`, `eventos/admin.py` |
 
 > Regla: nadie edita archivos de otra capa. Si necesitas algo de otra capa, se lo pides a su responsable.
 > Así los merges no tienen conflictos.
