@@ -2,6 +2,15 @@
 
 Sistema web desarrollado con Django que implementa una arquitectura en 3 capas y el patrón MVC para la gestión de eventos deportivos, deportes y participantes.
 
+## Videos de la entrega (Taller #3)
+
+| Video | Contenido |
+|---|---|
+| [Presentación por capas (YouTube)](https://youtu.be/AtLbwuN70oE) | Cada integrante explica su capa y muestra su nodo |
+| [Demo Docker + 3 nodos (5 min)](videos/Demo-Docker-y-3-Nodos.mp4) | 3 min del sistema corriendo en Docker y 2 min de las 3 capas en 3 PCs |
+
+**Integrantes:** Kevin Robles (Presentación) · Carlos Espinoza (Lógica de Negocio) · Jeimy Torres (Datos)
+
 ## Arquitectura del Sistema
 
 El proyecto sigue una arquitectura en 3 capas bien definida:
